@@ -1,0 +1,11 @@
+{
+  "vault_path": "./AI_Employee_Vault",
+  "check_interval": 60,
+  "dev_mode": true,
+  "log_level": "INFO",
+  "bronze_tier": {
+    "max_items_per_cycle": 5,
+    "auto_execute": false,
+    "require_approval": true
+  }
+}
