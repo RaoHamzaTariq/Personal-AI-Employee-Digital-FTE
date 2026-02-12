@@ -2,170 +2,121 @@
 
 Welcome to your Atlas Digital FTE Bronze Tier installation! This system provides a local-first AI employee that monitors, processes, and manages your personal affairs through continuous monitoring and intelligent reasoning.
 
-## Summary of All Created Files
+## Documentation
 
-### Core Components
-- `filesystem_watcher.py` - Monitors /Inbox/ for new files and creates action items
-- `task_planner.py` - Processes action items and creates structured plans
-- `orchestrator.py` - Main coordinator that runs the processing loop
-- `ralph_orchestrator.py` - Keeps the system working until tasks are complete
-- `ralph_loop.bat` - Windows script for continuous processing loop
-- `ralph_loop.sh` - Unix/Mac script for continuous processing loop
+For comprehensive documentation, please refer to our documentation portal:
 
-### Configuration & Setup
-- `config.json` - System configuration settings
-- `requirements.txt` - Python dependencies
-- `setup_bronze.py` - Comprehensive validation script
-- `BRONZE_COMPLETION_CHECKLIST.md` - Verification checklist
+- [**Getting Started**](docs/index.md) - Complete overview and introduction
+- [**Setup Guide**](docs/setup-guide.md) - Installation and configuration
+- [**How to Use**](docs/how-to-use.md) - Detailed usage instructions
+- [**Business Use Cases**](docs/business-use-cases.md) - Practical applications
+- [**Components Overview**](docs/components.md) - Technical architecture
+- [**Troubleshooting**](docs/troubleshooting.md) - Problem solving guide
+- [**FAQ**](docs/faq.md) - Frequently asked questions
 
-### Documentation
-- `README_BRONZE.md` - Complete usage guide
-- `COMPANY_CONTEXT.md` - Defines your role as Atlas
-- `Company_Handbook.md` - Rules and procedures
-- `Dashboard.md` - Real-time status dashboard
-- `SKILL.md` - High-level skills definition
-- `Skills/` - Individual skill definitions:
-  - `Skill_01_FileAnalysis.md`
-  - `Skill_02_TaskPlanning.md`
-  - `Skill_03_StatusReporting.md`
-  - `Skill_04_AuditLogging.md`
+## Quick Start
 
-### Vault Structure
-- `/Inbox/` - Drop zone for new files
-- `/Needs_Action/` - Action items created by file watcher
-- `/Plans/` - Structured plans created by task planner
-- `/Done/` - Completed items
-- `/Logs/` - Audit logs and system logs
-- `/Rejected/` - Rejected items
-- `/Processing/` - Temporary processing location
+### Prerequisites
+- Python 3.13 or higher
+- Pip package manager
 
-### Sample Data
-- `/Samples/` - Sample files for testing
-
-## Exact Command Sequence to Start the System
-
-### Option 1: Manual Startup (Recommended for testing)
-1. Open a terminal/command prompt in the AI_Employee_Vault directory
-2. Install dependencies:
+### Installation
+1. Clone or download this repository
+2. Navigate to the AI_Employee_Vault directory
+3. Install dependencies:
    ```bash
    pip install -r requirements.txt
    ```
-3. Start the file system watcher in one terminal:
-   ```bash
-   python filesystem_watcher.py
-   ```
-4. In another terminal, start the orchestrator:
-   ```bash
-   python orchestrator.py --daemon
-   ```
 
-### Option 2: Automated Startup
-1. Install dependencies:
-   ```bash
-   pip install -r requirements.txt
-   ```
-2. Run the orchestrator which will coordinate all components:
-   ```bash
-   python orchestrator.py --daemon
-   ```
-
-### Option 3: Single Execution Test
-To test the system with a single execution cycle:
-```bash
-python orchestrator.py --once
-```
-
-### Option 4: Simulation Mode
-To run without moving files (simulation):
-```bash
-python orchestrator.py --dry-run
-```
-
-## Expected Behavior When Dropping a File in /Inbox/
-
-1. **File Detection**: The FileSystem Watcher detects the new file in /Inbox/
-2. **Action Item Creation**: A markdown file with YAML frontmatter is created in /Needs_Action/
-3. **Orchestrator Processing**: The orchestrator picks up the action item and processes it
-4. **Plan Creation**: The task planner creates a structured plan in /Plans/
-5. **Dashboard Update**: The dashboard is updated with current status
-6. **File Movement**: The original file is moved to /Processing/ and eventually to /Done/ when processed
-7. **Logging**: All actions are logged in the /Logs/ directory
-
-### Example Flow:
-```
-User drops: /Inbox/invoice.pdf
-↓
-FileSystem Watcher creates: /Needs_Action/ACTION_123456_invoice_pdf.md
-↓
-Orchestrator processes ACTION_123456_invoice_pdf.md
-↓
-Task Planner creates: /Plans/PLAN_20260211_120000_invoice_pdf.md
-↓
-Dashboard.md is updated with new metrics
-↓
-Original file moved to /Processing/invoice.pdf
-↓
-Log entry created in /Logs/YYYY-MM-DD.json
-```
-
-## How to Verify Each Component is Working
-
-### 1. File System Watcher Verification
-- **Check**: Look for the watcher running in your terminal
-- **Test**: Drop a test file in /Inbox/ and verify an action item appears in /Needs_Action/
-- **Log**: Check /Logs/ for watcher activity
-
-### 2. Orchestrator Verification
-- **Check**: Look for the orchestrator running in daemon mode
-- **Test**: Run `python orchestrator.py --once` to process pending items
-- **Log**: Check /Logs/ for orchestration cycles
-
-### 3. Task Planner Verification
-- **Check**: Verify plans appear in /Plans/ directory
-- **Test**: Examine plan files for proper structure and content
-- **Log**: Check /Logs/ for plan creation entries
-
-### 4. Dashboard Verification
-- **Check**: Open Dashboard.md and verify metrics are updating
-- **Test**: Process a few files and confirm counts change
-- **Log**: Check /Logs/ for dashboard update entries
-
-### 5. Audit Logging Verification
-- **Check**: Look for JSON log files in /Logs/ directory
-- **Test**: Verify each action has a corresponding log entry
-- **Format**: Confirm logs follow the required JSON structure
-
-### 6. Complete System Test
-Run the validation script to verify all components work together:
+### Initial Setup
+Run the validation script to ensure everything is properly configured:
 ```bash
 python setup_bronze.py
 ```
 
-This will run comprehensive tests and provide a pass/fail report for each component.
+## System Architecture
 
-## Troubleshooting Common Issues
+Atlas Digital FTE follows a modular architecture with these core components:
 
-### File System Watcher Not Detecting Files
-- Ensure the watcher script is running
-- Check that you're placing files in the correct `/Inbox/` directory
-- Verify file permissions allow reading/writing
-- Check the log files in `/Logs/` for error messages
+```
+┌─────────────┐    ┌──────────────────┐    ┌──────────────────┐
+│   User      │    │  File System     │    │  /Needs_Action/  │
+│             │───▶│  Watcher        │───▶│  (Action Items)   │
+│  Drops      │    │                 │    │                  │
+│  File      │    │  Monitors       │    │  Created         │
+│  in /Inbox/ │    │  /Inbox/        │    │  from Files      │
+└─────────────┘    └──────────────────┘    └──────────────────┘
+                           │                          │
+                           ▼                          ▼
+                    ┌──────────────────┐    ┌──────────────────┐
+                    │  Orchestrator    │◀───│  Task Planner    │
+                    │                  │    │                  │
+                    │  Coordinates     │    │  Analyzes &      │
+                    │  All Components  │    │  Creates Plans   │
+                    │                  │    │                  │
+                    └──────────────────┘    └──────────────────┘
+                           │                          │
+                           ▼                          ▼
+                    ┌──────────────────┐    ┌──────────────────┐
+                    │  /Plans/         │    │  Dashboard.md    │
+                    │  (Structured     │───▶│  (Status &       │
+                    │  Plans)          │    │  Metrics)       │
+                    └──────────────────┘    └──────────────────┘
+                           │
+                           ▼
+                    ┌──────────────────┐
+                    │  /Done/          │
+                    │  (Processed      │
+                    │  Items)          │
+                    └──────────────────┘
+```
 
-### Orchestrator Not Processing Items
-- Verify there are items in `/Needs_Action/`
-- Check that `task_planner.py` is accessible
-- Review log files for error messages
-- Ensure all required directories exist
+## Key Features
 
-### Dashboard Not Updating
-- Run the orchestrator with `--once` to force an update
-- Check that `task_planner.update_dashboard()` is working
-- Verify the `Dashboard.md` file has proper permissions
+### File Processing
+- Automatic detection of new files in `/Inbox/`
+- Intelligent categorization of file types
+- Creation of structured action items
+- Comprehensive audit logging
 
-### Missing Dependencies
-If you encounter import errors:
+### Task Management
+- Automated plan generation with checkboxes
+- Complexity and priority assessment
+- Approval workflow management
+- Progress tracking
+
+### Monitoring & Reporting
+- Real-time dashboard with system metrics
+- Detailed logging of all actions
+- Status tracking across all workflow stages
+- Alert system for important events
+
+### Security & Control
+- Human-in-the-loop approval for all actions
+- Comprehensive audit trails
+- Local-only processing (Bronze tier)
+- Configurable safety settings
+
+## Command Reference
+
+### Starting the System
 ```bash
-pip install -r requirements.txt
+# Continuous operation
+python orchestrator.py --daemon
+
+# Single execution
+python orchestrator.py --once
+
+# Simulation mode (no file movement)
+python orchestrator.py --dry-run
+
+# File system watcher only
+python filesystem_watcher.py
+```
+
+### File Flow
+```
+/Inbox/ → /Needs_Action/ → /Plans/ → /Done/ (with logging throughout)
 ```
 
 ## Bronze Tier Limitations
@@ -176,13 +127,14 @@ pip install -r requirements.txt
 - **Local Storage Only**: No cloud synchronization
 - **Manual Initiation**: Requires manual start of components
 
-## Support and Logs
+## Support and Resources
 
-- **Runtime Logs**: Check `/Logs/` directory for daily log files
-- **Error Tracking**: All errors are logged with timestamps
-- **Audit Trail**: All actions are recorded in JSON format
+- **Documentation**: See the [docs/](docs/) directory for comprehensive guides
+- **Logs**: Check `/Logs/` directory for daily log files
+- **Configuration**: Review `config.json` for customization options
+- **Validation**: Run `setup_bronze.py` to verify system health
 
-For additional support, consult the log files or refer to the `Company_Handbook.md` for operational procedures.
+For additional support, consult the documentation or refer to the `Company_Handbook.md` for operational procedures.
 
 ---
 
