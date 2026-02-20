@@ -1,0 +1,43 @@
+{
+  "servers": [
+    {
+      "name": "email",
+      "command": "node",
+      "args": ["./mcp-servers/email-mcp/dist/index.js"],
+      "env": {
+        "GMAIL_CREDENTIALS": "${VAULT_PATH}/Config/gmail_credentials.json",
+        "SENDGRID_API_KEY": "${SENDGRID_API_KEY}",
+        "DRY_RUN": "${DEV_MODE}"
+      },
+      "capabilities": ["draft", "send", "search", "label"],
+      "approval_required": true,
+      "rate_limits": {
+        "emails_per_hour": 10,
+        "emails_per_day": 50
+      }
+    },
+    {
+      "name": "linkedin",
+      "command": "python",
+      "args": ["./mcp-servers/linkedin-mcp/server.py"],
+      "env": {
+        "LINKEDIN_EMAIL": "${LINKEDIN_EMAIL}",
+        "LINKEDIN_PASSWORD": "${LINKEDIN_PASSWORD}",
+        "DRY_RUN": "${DEV_MODE}"
+      },
+      "capabilities": ["draft_post", "schedule", "analytics", "reply"],
+      "approval_required": true,
+      "rate_limits": {
+        "posts_per_day": 5,
+        "comments_per_day": 20
+      }
+    }
+  ],
+  "global_settings": {
+    "dev_mode": true,
+    "require_approval": true,
+    "log_all_actions": true,
+    "max_retries": 3,
+    "retry_delay": 30
+  }
+}

@@ -1,0 +1,123 @@
+{
+  "version": "1.0",
+  "serviceName": "email-mcp-server",
+  "description": "Model Context Protocol server for email automation with safety controls",
+  "safetyControls": {
+    "tools": [
+      {
+        "name": "draft_email",
+        "riskLevel": "low",
+        "approvalRequired": false,
+        "reversible": true,
+        "rateLimits": {
+          "perHour": 20,
+          "perDay": 100
+        },
+        "safetyNotes": "Creates drafts in Gmail; can be deleted before sending"
+      },
+      {
+        "name": "send_email",
+        "riskLevel": "high",
+        "approvalRequired": true,
+        "reversible": false,
+        "rateLimits": {
+          "perHour": 10,
+          "perDay": 50
+        },
+        "safetyNotes": "Sends actual emails; requires approval file in Approved/Email/ folder"
+      },
+      {
+        "name": "search_emails",
+        "riskLevel": "low",
+        "approvalRequired": false,
+        "reversible": true,
+        "rateLimits": {
+          "perHour": 100,
+          "perDay": 1000
+        },
+        "safetyNotes": "Read-only operation; retrieves email data"
+      },
+      {
+        "name": "get_thread",
+        "riskLevel": "low",
+        "approvalRequired": false,
+        "reversible": true,
+        "rateLimits": {
+          "perHour": 100,
+          "perDay": 1000
+        },
+        "safetyNotes": "Read-only operation; retrieves conversation thread"
+      },
+      {
+        "name": "label_email",
+        "riskLevel": "medium",
+        "approvalRequired": false,
+        "reversible": true,
+        "rateLimits": {
+          "perHour": 50,
+          "perDay": 500
+        },
+        "safetyNotes": "Modifies email labels; can be reversed by removing labels"
+      }
+    ],
+    "authentication": {
+      "required": true,
+      "type": "OAuth2 with Gmail API",
+      "credentialsPath": "${VAULT_PATH}/Config/gmail_credentials.json",
+      "tokenStorage": "${VAULT_PATH}/Config/gmail_token.json"
+    },
+    "approvalProcess": {
+      "requiredFor": ["send_email"],
+      "approvalPath": "${VAULT_PATH}/Approved/Email/",
+      "approvalFilePattern": "*.md",
+      "verification": "Checks for approval file containing email subject and recipients",
+      "expiration": "24 hours"
+    },
+    "rateLimiting": {
+      "enabled": true,
+      "limits": {
+        "emailSending": {
+          "perHour": 10,
+          "perDay": 50
+        }
+      }
+    },
+    "dryRunMode": {
+      "supported": true,
+      "environmentVariable": "DEV_MODE",
+      "behavior": "Logs emails instead of sending them when DEV_MODE=true"
+    }
+  },
+  "reversibility": {
+    "draft_email": {
+      "reversible": true,
+      "method": "Delete the draft from Gmail"
+    },
+    "send_email": {
+      "reversible": false,
+      "notes": "Emails cannot be recalled after sending"
+    },
+    "search_emails": {
+      "reversible": true,
+      "notes": "Read-only operation"
+    },
+    "get_thread": {
+      "reversible": true,
+      "notes": "Read-only operation"
+    },
+    "label_email": {
+      "reversible": true,
+      "method": "Remove labels from email"
+    }
+  },
+  "auditLogging": {
+    "enabled": true,
+    "logLocation": "${VAULT_PATH}/Logs/mcp_email_server.log",
+    "loggedEvents": [
+      "toolExecution",
+      "approvalChecks",
+      "rateLimiting",
+      "errors"
+    ]
+  }
+}

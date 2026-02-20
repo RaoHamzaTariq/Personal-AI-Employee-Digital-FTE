@@ -1,0 +1,228 @@
+# Collection of Approval Templates for HITL Gatekeeper
+
+This directory contains various approval templates for different types of actions that require human approval.
+
+## Template: payment_approval.md
+---
+type: approval_request
+action_type: payment
+approval_id: PAY_YYYYMMDD_HHMMSS_xxxxxx
+created: YYYY-MM-DDTHH:MM:SSZ
+expires: YYYY-MM-DDTHH:MM:SSZ
+status: pending
+risk_score: 85
+risk_level: high
+---
+
+# ⚠️ HIGH RISK: Payment Authorization Required
+
+## Action Summary
+**Type:** Outgoing Payment
+**Amount:** $1,500.00
+**To:** Client A (Bank: XXXX1234)
+**Reference:** Invoice #1234
+**Reason:** January 2026 services
+
+## Risk Assessment
+- **Score:** 85/100 (HIGH)
+- **Factors:**
+  - Large amount (>$1000): +30
+  - New payee (first payment): +25
+  - After business hours: +10
+
+## Verification Checklist
+- [ ] I recognize this payee
+- [ ] The amount matches my records
+- [ ] This payment was expected
+- [ ] The invoice number is valid
+
+## Consequences
+- **If Approved:** Funds transferred immediately, irreversible
+- **If Rejected:** Payment cancelled, vendor notified of delay
+
+## To Proceed
+1. Verify details above
+2. Check all boxes in verification checklist
+3. Move this file to `/Approved/Payment/`
+
+## To Decline
+Move this file to `/Rejected/Payment/` and add reason below.
+
+## Notes
+[Space for your notes]
+
+---
+
+## Template: email_approval.md
+---
+type: approval_request
+action_type: email_send
+approval_id: EMAIL_YYYYMMDD_HHMMSS_xxxxxx
+created: YYYY-MM-DDTHH:MM:SSZ
+expires: YYYY-MM-DDTHH:MM:SSZ
+status: pending
+risk_score: 45
+risk_level: medium
+---
+
+# Email Send Approval
+
+## Draft Preview
+**To:** new.client@example.com
+**Subject:** Proposal for Q1 Project
+**From:** Atlas AI on behalf of [Your Name]
+
+---
+Dear [Name],
+
+Thank you for your interest in our services. Attached is the proposal for Q1...
+---
+
+## Context
+- **Trigger:** Inquiry via website contact form
+- **Drafted by:** Atlas based on Business_Goals.md
+- **Similar emails sent:** 3 this week
+
+## Risk Factors
+- New recipient (not in address book)
+- Contains business proposal (commitment implication)
+- Attachment included
+
+## To Approve
+Move to `/Approved/Email/`
+
+## To Edit
+1. Move to `/Pending_Approval/Email/EDITED_`
+2. Make changes
+3. Move to `/Approved/Email/`
+
+## To Reject
+Move to `/Rejected/Email/`
+
+---
+
+## Template: linkedin_post_approval.md
+---
+type: approval_request
+action_type: linkedin_post
+approval_id: LINKEDIN_YYYYMMDD_HHMMSS_xxxxxx
+created: YYYY-MM-DDTHH:MM:SSZ
+expires: YYYY-MM-DDTHH:MM:SSZ
+status: pending
+risk_score: 35
+risk_level: medium
+---
+
+# LinkedIn Post Approval
+
+## Post Preview
+This is the content of the LinkedIn post that will be published...
+
+## Context
+- **Purpose:** Thought leadership content
+- **Target Audience:** Business professionals
+- **Similar posts:** 2 this month
+
+## Risk Factors
+- Public visibility
+- Brand representation
+- Professional image
+
+## To Approve
+Move to `/Approved/LinkedIn/`
+
+## To Edit
+1. Move to `/Pending_Approval/LinkedIn/EDITED_`
+2. Make changes
+3. Move to `/Approved/LinkedIn/`
+
+## To Reject
+Move to `/Rejected/LinkedIn/`
+
+---
+
+## Template: file_delete_approval.md
+---
+type: approval_request
+action_type: file_delete
+approval_id: FILEDEL_YYYYMMDD_HHMMSS_xxxxxx
+created: YYYY-MM-DDTHH:MM:SSZ
+expires: YYYY-MM-DDTHH:MM:SSZ
+status: pending
+risk_score: 65
+risk_level: high
+---
+
+# File Deletion Approval
+
+## File Information
+**Path:** /path/to/sensitive/file.pdf
+**Size:** 2.5 MB
+**Type:** PDF Document
+**Last Modified:** YYYY-MM-DD
+
+## Risk Assessment
+- **Score:** 65/100 (HIGH)
+- **Factors:**
+  - File size > 1MB: +10
+  - Located in critical directory: +25
+  - Backup not confirmed: +15
+
+## Verification Checklist
+- [ ] This file is no longer needed
+- [ ] A backup exists if required
+- [ ] No other processes are using this file
+
+## Consequences
+- **If Approved:** File permanently deleted
+- **If Rejected:** Deletion cancelled
+
+## To Approve
+Move to `/Approved/File/`
+
+## To Reject
+Move to `/Rejected/File/` and add reason below.
+
+---
+
+## Template: command_execution_approval.md
+---
+type: approval_request
+action_type: command_execute
+approval_id: CMD_YYYYMMDD_HHMMSS_xxxxxx
+created: YYYY-MM-DDTHH:MM:SSZ
+expires: YYYY-MM-DDTHH:MM:SSZ
+status: pending
+risk_score: 80
+risk_level: high
+---
+
+# Command Execution Approval
+
+## Command Details
+**Command:** sudo rm -rf /unwanted/directory
+**User:** atlas
+**Working Directory:** /home/atlas
+
+## Risk Assessment
+- **Score:** 80/100 (HIGH)
+- **Factors:**
+  - Uses sudo: +20
+  - Delete operation: +30
+  - Recursive operation: +20
+  - System directory: +10
+
+## Verification Checklist
+- [ ] Command has been reviewed for safety
+- [ ] Expected outcome has been verified
+- [ ] Reversal process is available if needed
+
+## Consequences
+- **If Approved:** Command executed immediately
+- **If Rejected:** Command execution cancelled
+
+## To Approve
+Move to `/Approved/System/`
+
+## To Reject
+Move to `/Rejected/System/` and add reason below.

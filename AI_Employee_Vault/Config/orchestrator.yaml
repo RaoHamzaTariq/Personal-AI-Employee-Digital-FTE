@@ -1,0 +1,92 @@
+# Orchestrator Configuration for Silver Tier
+orchestrator:
+  # General settings
+  tier: "silver"
+  enabled: true
+  check_interval: 60  # seconds
+  max_items_per_cycle: 10
+  dev_mode: true
+  log_level: "INFO"
+
+  # Component settings
+  components:
+    watcher_manager:
+      enabled: true
+      max_concurrent: 3
+      restart_on_failure: true
+      monitoring_interval: 300  # 5 minutes
+
+    domain_classifier:
+      enabled: true
+      confidence_threshold: 0.8  # 80% confidence required for auto-classification
+      fallback_folder: "Needs_Action/General"  # For uncertain classifications
+      model: "claude-opus-4-6"
+
+    priority_scorer:
+      enabled: true
+      criteria:
+        - "urgency_keywords"
+        - "sender_reputation"
+        - "content_category"
+        - "response_deadlines"
+      thresholds:
+        urgent: 0.9
+        high: 0.7
+        normal: 0.4
+        low: 0.0
+
+    plan_generator:
+      enabled: true
+      max_plan_depth: 5  # Maximum number of steps in a plan
+      dependency_tracking: true
+      context_aware: true
+      business_context_path: "./Company_Handbook.md"
+
+    action_executor:
+      enabled: true
+      approval_required: true
+      approval_path: "./Pending_Approval"
+      execution_path: "./Approved"
+      dry_run: true  # Set to false in production
+      max_executions_per_cycle: 5
+
+  # MCP Server Integration
+  mcp_servers:
+    enabled: true
+    config_path: "./Config/mcp.json"
+    connection_timeout: 30  # seconds
+    retry_attempts: 3
+    health_check_interval: 120  # seconds
+
+  # Folder Management
+  folder_routing:
+    rules:
+      needs_action:
+        personal_keywords: ["family", "personal", "home", "health", "medical", "personal_finances"]
+        business_keywords: ["client", "work", "company", "business", "revenue", "sales", "marketing"]
+        default: "Needs_Action/General"
+
+      pending_approval:
+        email_routing: "Pending_Approval/Email"
+        linkedin_routing: "Pending_Approval/LinkedIn"
+        general_routing: "Pending_Approval/General"
+
+      approved:
+        email_routing: "Approved/Email"
+        linkedin_routing: "Approved/LinkedIn"
+        general_routing: "Approved/General"
+
+  # Safety and Compliance
+  safety:
+    human_in_the_loop: true
+    audit_logging: true
+    rate_limiting: true
+    fallback_procedures: true
+    error_recovery: true
+
+  # Performance
+  performance:
+    max_memory_usage: "512MB"
+    max_processing_time: 300  # seconds
+    batch_processing: true
+    item_queue_size: 50

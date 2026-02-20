@@ -1,0 +1,135 @@
+{
+  "version": "1.0",
+  "serviceName": "linkedin-mcp-server",
+  "description": "Model Context Protocol server for LinkedIn automation with safety controls",
+  "safetyControls": {
+    "tools": [
+      {
+        "name": "draft_post",
+        "riskLevel": "low",
+        "approvalRequired": true,
+        "reversible": true,
+        "rateLimits": {
+          "perDay": 5
+        },
+        "safetyNotes": "Creates post drafts for approval; no public action taken"
+      },
+      {
+        "name": "schedule_post",
+        "riskLevel": "high",
+        "approvalRequired": true,
+        "reversible": false,
+        "rateLimits": {
+          "perDay": 5
+        },
+        "safetyNotes": "Posts publicly to LinkedIn; requires approval file in Approved/LinkedIn/ folder"
+      },
+      {
+        "name": "get_analytics",
+        "riskLevel": "low",
+        "approvalRequired": false,
+        "reversible": true,
+        "rateLimits": {
+          "perHour": 10
+        },
+        "safetyNotes": "Read-only operation; retrieves analytics data"
+      },
+      {
+        "name": "reply_to_comment",
+        "riskLevel": "medium",
+        "approvalRequired": true,
+        "reversible": false,
+        "rateLimits": {
+          "perDay": 20
+        },
+        "safetyNotes": "Replies publicly to comments; requires approval"
+      },
+      {
+        "name": "get_leads",
+        "riskLevel": "low",
+        "approvalRequired": false,
+        "reversible": true,
+        "rateLimits": {
+          "perHour": 10
+        },
+        "safetyNotes": "Read-only operation; retrieves lead information"
+      }
+    ],
+    "authentication": {
+      "required": true,
+      "type": "LinkedIn username/password with session persistence",
+      "credentialsPath": "Environment variables (LINKEDIN_USERNAME, LINKEDIN_PASSWORD)"
+    },
+    "approvalProcess": {
+      "requiredFor": ["schedule_post", "reply_to_comment"],
+      "approvalPath": "${VAULT_PATH}/Approved/LinkedIn/",
+      "approvalFilePattern": "*.md",
+      "verification": "Checks for approval file containing post content or identifier",
+      "expiration": "No expiration (approval remains valid until used)"
+    },
+    "rateLimiting": {
+      "enabled": true,
+      "limits": {
+        "postsPerDay": 5,
+        "commentsPerDay": 20
+      }
+    },
+    "contentFiltering": {
+      "enabled": true,
+      "filters": [
+        {
+          "name": "businessOnly",
+          "description": "Ensures content is business-appropriate, not personal",
+          "enabled": true
+        }
+      ]
+    },
+    "dryRunMode": {
+      "supported": true,
+      "environmentVariable": "DEV_MODE",
+      "behavior": "Logs actions instead of performing them when DEV_MODE=true"
+    }
+  },
+  "reversibility": {
+    "draft_post": {
+      "reversible": true,
+      "notes": "Drafts are files in Pending_Approval, can be deleted"
+    },
+    "schedule_post": {
+      "reversible": false,
+      "notes": "Once posted, content is public (can be deleted but not undone)"
+    },
+    "get_analytics": {
+      "reversible": true,
+      "notes": "Read-only operation"
+    },
+    "reply_to_comment": {
+      "reversible": false,
+      "notes": "Once replied, comment is public (can be deleted but not undone)"
+    },
+    "get_leads": {
+      "reversible": true,
+      "notes": "Read-only operation"
+    }
+  },
+  "businessHours": {
+    "enabled": true,
+    "allowedHours": {
+      "start": "09:00",
+      "end": "18:00"
+    },
+    "timezone": "local",
+    "behaviorOutsideHours": "Schedule for next business day"
+  },
+  "auditLogging": {
+    "enabled": true,
+    "logLocation": "${VAULT_PATH}/Logs/mcp_linkedin_server.log",
+    "loggedEvents": [
+      "toolExecution",
+      "approvalChecks",
+      "rateLimiting",
+      "errors",
+      "contentGeneration"
+    ]
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(find:*)",
+      "Bash(ls:*)",
+      "Bash(cmd /c \"dir:*)",
+      "Bash(dir:*)",
+      "Bash(python -c:*)",
+      "Bash(python integration_tester.py:*)"
+    ]
+  }
+}
