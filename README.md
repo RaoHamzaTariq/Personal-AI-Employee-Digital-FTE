@@ -1,51 +1,78 @@
-# 🤖 StructAI: Your Autonomous Digital FTE
+# 🤖 HamzAI: Your Autonomous Digital FTE
 
-[![Version](https://img.shields.io/badge/version-2.0.0--struct-blue.svg)](https://config.json)
-[![License](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE.txt)
-[![StructAI](https://img.shields.io/badge/Agent-Structured%20Intelligence-orange.svg)]()
+<p align="center">
+  <img src="public/logo.png" alt="HamzAI Logo" width="200px">
+</p>
 
-**StructAI** is an advanced Digital Full-Time Equivalent (FTE) designed for high-context autonomous operations. It doesn't just automate—it **structures** your digital world. By monitoring Gmail, WhatsApp, and LinkedIn, StructAI builds a cross-source memory to triage items, architect plans, and execute actions with precision.
+<p align="center">
+  <img src="https://img.shields.io/badge/version-2.0.0--hamz-blue.svg" alt="Version">
+  <img src="https://img.shields.io/badge/license-MIT-green.svg" alt="License">
+  <img src="https://img.shields.io/badge/Agent-Personal%20Intelligence-orange.svg" alt="HamzAI Agent">
+</p>
+
+**HamzAI** is an advanced Digital Full-Time Equivalent (FTE) designed for high-context autonomous operations. It doesn't just automate—it **organizes** your digital world. By monitoring Gmail, WhatsApp, and LinkedIn, HamzAI builds a cross-source memory to triage items, architect plans, and execute actions with precision.
 
 ---
 
-## 🏛️ StructAI Architecture
+## 🏛️ HamzAI Architecture
 
-StructAI operates on a **Structured Perception → Contextual Reasoning → Unified Action** feedback loop.
+HamzAI operates on a **Perception → Contextual Reasoning → Unified Action** feedback loop.
 
 ```mermaid
-graph TD
-    subgraph Perception [Sentinels]
-        G[Gmail Watcher]
-        W[WhatsApp Watcher]
-        L[LinkedIn Watcher]
-        F[File Watcher]
+flowchart TB
+    %% Styling for a Premium Look
+    classDef sentinel fill:#e1f5fe,stroke:#01579b,stroke-width:2px,color:#01579b;
+    classDef core fill:#fff3e0,stroke:#e65100,stroke-width:3px,color:#e65100,stroke-dasharray: 5 5;
+    classDef vault fill:#f3e5f5,stroke:#4a148c,stroke-width:2px,color:#4a148c;
+    classDef action fill:#e8f5e9,stroke:#1b5e20,stroke-width:2px,color:#1b5e20;
+    classDef external fill:#f5f5f5,stroke:#9e9e9e,stroke-width:1px,stroke-dasharray: 2 2;
+
+    subgraph Perception [The Eyes: Sentinels]
+        direction LR
+        Gmail[Gmail] 
+        WhatsApp[WhatsApp]
+        LinkedIn[LinkedIn]
+        Files[File System]
     end
 
-    subgraph Reasoning [StructAI Core]
-        O[Event Orchestrator]
+    subgraph Core [The Brain: HamzAI Core]
+        direction TB
+        EB[Event Bus]
         CE[Context Engine]
         TP[Task Planner]
+        SA[Strategic Advisor]
     end
 
-    subgraph Action [Output Handlers]
-        MA[MCP Actions]
-        LP[LinkedIn Posts]
-    end
-
-    subgraph Vault [AI Employee Vault]
-        Inbox[(Inbox)]
+    subgraph Vault [The Memory: AI Employee Vault]
+        direction TB
+        Inbox[(Raw Inbox)]
         NeedsAction{Needs Action}
-        Playbooks[Playbooks]
-        Pending[Pending Approval]
+        Playbooks[Playbooks & Persona]
+        Memory[(Long-term Context)]
     end
 
-    Perception -->|Event| O
-    O -->|Reference| CE
-    CE -->|Memory| TP
-    TP -->|Draft| Pending
-    Playbooks -->|Rules| TP
-    Pending -->|Approve| MA
-    MA --> Action
+    subgraph Action [The Hands: Handlers]
+        direction LR
+        Post[Content Post]
+        Reply[Draft Reply]
+    end
+
+    %% Logical Flow
+    Perception ==>|Real-time Events| EB
+    EB -->|Store| Inbox
+    EB <-->|Index| CE
+    CE <--> Memory
+    TP --- CE
+    TP -->|Triage| NeedsAction
+    Playbooks -.->|Style Guides| TP
+    SA -->|Briefing| Playbooks
+    NeedsAction ==>|Human Approval| Action
+
+    %% Applying Classes
+    class Gmail,WhatsApp,LinkedIn,Files sentinel;
+    class EB,CE,TP,SA core;
+    class Inbox,NeedsAction,Playbooks,Memory vault;
+    class Post,Reply action;
 ```
 
 ---
@@ -53,31 +80,31 @@ graph TD
 ## ✨ Unique Features
 
 ### 🧠 Semantic Context Engine
-Unlike basic bots, StructAI remembers relationships. A WhatsApp ping from a client can be automatically linked to an ongoing Gmail project thread, providing superior planning intelligence.
+Unlike basic bots, HamzAI remembers relationships. A WhatsApp ping from a client can be automatically linked to an ongoing Gmail project thread, providing superior planning intelligence.
 
 ### 🎮 Custom Command Center
-Harness the power of your FTE with the `struct.py` interface.
-- `python struct.py pulse` - Check overall system health.
-- `python struct.py triage` - Force a scan of all sentinels.
-- `python struct.py report` - Generate a strategic daily summary.
+Harness the power of your FTE with the `hamz.py` interface.
+- `python hamz.py pulse` - Check overall system health.
+- `python hamz.py triage` - Force a scan of all sentinels.
+- `python hamz.py report` - Generate a strategic daily summary.
 
 ### 📝 Human-Editable Playbooks
-Define StructAI's personality without code. Edit `AI_Employee_Vault/Playbooks/LinkedIn_Style.md` to immediately change how your digital employee represents you online.
+Define HamzAI's personality without code. Edit `AI_Employee_Vault/Playbooks/LinkedIn_Tone.md` to immediately change how your digital employee represents you online.
 
 ### 🛡️ Human-in-the-Loop (HITL) Safety
-StructAI executes external actions only after receiving your cryptographically signed (or folder-based) approval in the `Pending_Approval` queue.
+HamzAI executes external actions only after receiving your approval in the `Pending_Approval` queue.
 
 ---
 
-## 🚀 Get Started with StructAI
+## 🚀 Get Started with HamzAI
 
 ### 1. Zero-Config Environment
 Place your `gmail_credentials.json` in `AI_Employee_Vault/Config/` and ensure your `.env` file reflects your preferences.
 
 ### 2. Initialize the Core
-StructAI verifies its own structure and sets up the event bus:
+HamzAI verifies its own structure and sets up the event bus:
 ```bash
-python Utils/setup_struct.py
+python Utils/setup_hamzai.py
 ```
 
 ### 3. Deploy the FTE
@@ -101,4 +128,4 @@ python orchestrator.py --daemon
 ---
 
 ---
-*StructAI: Structure your digital presence.*
+*HamzAI: Your personal digital strategist.*

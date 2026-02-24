@@ -3,9 +3,9 @@ name: struct-strategic-advisor
 description: Specialized skill for generating proactive strategic reports and daily briefings. Use when a "strategic_briefing" prompt is detected in the vault.
 ---
 
-# StructAI Strategic Advisor
+# HamzAI Strategic Advisor
 
-This skill acts as the "executive" layer of StructAI. It analyzes the entire vault to provide a bird's-eye view of your digital presence.
+This skill acts as the "executive" layer of HamzAI. It analyzes the entire vault to provide a bird's-eye view of your digital presence.
 
 ## Analysis Requirements
 

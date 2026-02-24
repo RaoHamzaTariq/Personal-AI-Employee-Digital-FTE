@@ -1,6 +1,6 @@
 """
-StructAI Gmail Sentinel
-Standardized Gmail watcher for StructAI.
+HamzAI Gmail Sentinel
+Standardized Gmail watcher for HamzAI.
 """
 
 import pickle
@@ -19,7 +19,7 @@ from .base_watcher import BaseWatcher
 
 class GmailWatcher(BaseWatcher):
     """
-    Gmail Sentinel for StructAI.
+    Gmail Sentinel for HamzAI.
     Monitors for unread/important emails and emits detection events.
     """
     def __init__(self):

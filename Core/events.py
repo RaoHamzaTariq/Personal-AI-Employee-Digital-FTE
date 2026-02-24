@@ -1,5 +1,5 @@
 """
-StructAI Event Bus
+HamzAI Event Bus
 Unified communication layer for watchers, orchestrators, and responders.
 """
 
@@ -9,7 +9,7 @@ from datetime import datetime
 import logging
 
 class Event:
-    """Represents a single event in the StructAI ecosystem."""
+    """Represents a single event in the HamzAI ecosystem."""
     def __init__(self, event_type: str, source: str, data: Dict[str, Any]):
         self.event_type = event_type
         self.source = source
@@ -18,7 +18,7 @@ class Event:
 
 class EventBus:
     """
-    Thread-safe Event Bus for StructAI.
+    Thread-safe Event Bus for HamzAI.
     Allows watchers to 'emit' events and handlers to 'subscribe'.
     """
     _instance = None
@@ -29,7 +29,7 @@ class EventBus:
             if cls._instance is None:
                 cls._instance = super(EventBus, cls).__new__(cls)
                 cls._instance._subscribers: Dict[str, List[Callable]] = {}
-                cls._instance.logger = logging.getLogger("StructAI.EventBus")
+                cls._instance.logger = logging.getLogger("HamzAI.EventBus")
             return cls._instance
 
     def subscribe(self, event_type: str, handler: Callable[[Event], None]):

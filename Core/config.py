@@ -1,5 +1,5 @@
 """
-StructAI Configuration Manager
+HamzAI Configuration Manager
 Centralized access to all system paths, intervals, and secrets.
 """
 
@@ -15,7 +15,7 @@ load_dotenv(dotenv_path=Path(__file__).parent.parent / ".env")
 
 class Config:
     """
-    Core configuration for StructAI.
+    Core configuration for HamzAI.
     Prioritizes environment variables, then falls back to defaults.
     """
     
@@ -35,7 +35,7 @@ class Config:
     APPROVED = VAULT_PATH / "Approved"
     
     # ── Execution Settings ─────────────────────────────────────────── #
-    TIER = os.getenv("STRUCT_TIER", "silver")
+    TIER = os.getenv("HAMZ_TIER", "silver")
     CHECK_INTERVAL = int(os.getenv("CHECK_INTERVAL", "60"))
     DRY_RUN = os.getenv("DRY_RUN", "false").lower() == "true"
     LOG_LEVEL = os.getenv("LOG_LEVEL", "INFO")
@@ -50,6 +50,7 @@ class Config:
     CHECK_INTERVAL_GMAIL = int(os.getenv("CHECK_INTERVAL_GMAIL", "30"))
     CHECK_INTERVAL_WHATSAPP = int(os.getenv("CHECK_INTERVAL_WHATSAPP", "60"))
     CHECK_INTERVAL_LINKEDIN = int(os.getenv("CHECK_INTERVAL_LINKEDIN", "120"))
+    CHECK_INTERVAL_FILE = int(os.getenv("CHECK_INTERVAL_FILE", "10"))
 
     # ── MCP Settings ──────────────────────────────────────────────── #
     MCP_EMAIL_HOST = os.getenv("MCP_EMAIL_HOST", "localhost")

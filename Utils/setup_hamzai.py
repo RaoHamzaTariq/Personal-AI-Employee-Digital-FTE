@@ -13,7 +13,7 @@ from datetime import datetime
 
 def setup_silver_tier():
     """Setup complete Silver tier environment."""
-    print("🚀 Setting up StructAI Infrastructure...")
+    print("🚀 Setting up HamzAI Infrastructure...")
 
     # Define vault path
     vault_path = Path("./AI_Employee_Vault")
@@ -89,6 +89,10 @@ def setup_silver_tier():
             "linkedin": {
                 "enabled": True,
                 "check_interval": 120
+            },
+            "file": {
+                "enabled": True,
+                "check_interval": 10
             }
         }
     }
@@ -101,7 +105,7 @@ def setup_silver_tier():
     # Update Dashboard.md for Silver tier
     dashboard_file = vault_path / "Dashboard.md"
     dashboard_content = f"""---
-title: "Atlas - Silver Tier Status Dashboard"
+title: "HamzAI - Silver Tier Status Dashboard"
 created: "{datetime.now().isoformat()}Z"
 updated: "{datetime.now().isoformat()}Z"
 status: "active"
@@ -109,7 +113,7 @@ type: "dashboard"
 tier: "silver"
 ---
 
-# 🤖 Atlas - Silver Tier Status Dashboard
+# 🤖 HamzAI - Silver Tier Status Dashboard
 
 ## ⚙️ Current Status
 - **System Health:** Operational
@@ -235,7 +239,7 @@ tier: "silver"
 
 ### Email Safety
 - **NEVER** send to new contacts without approval
-- **ALWAYS** include signature: "Sent by Atlas AI on behalf of [Your Name]"
+- **ALWAYS** include signature: "Sent by HamzAI on behalf of [Your Name]"
 - **DRAFT FIRST** for all replies >100 words
 - **RATE LIMIT**: Max 10 emails/hour, max 50/day
 
@@ -351,7 +355,7 @@ tier: "silver"
         f.write(checklist_content)
     print(f"  ✓ Created: {checklist_file}")
 
-    print(f"\n✅ Silver Tier setup completed successfully!")
+    print(f"\n✅ HamzAI setup completed successfully!")
     print(f"📁 Vault location: {vault_path.absolute()}")
     print(f"📋 Next steps: Review configuration in config.json")
     print(f"🚀 Run orchestrator with: python orchestrator.py --daemon")

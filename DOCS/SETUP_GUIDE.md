@@ -1,4 +1,4 @@
-# 🚀 StructAI: Simple Setup Guide
+# 🚀 HamzAI: Simple Setup Guide
 
 Setting up your Digital FTE is a 3-step process.
 
@@ -15,10 +15,10 @@ Setting up your Digital FTE is a 3-step process.
 
 ### Step 2: Connect the "Eyes" (Sentinels)
 - **Gmail**: Place your `gmail_credentials.json` (from Google Cloud) into `AI_Employee_Vault/Config/`.
-- **WhatsApp/LinkedIn**: The first time you run them, a browser window will open. Simply log in as you normally would, and StructAI will remember your session.
+- **WhatsApp/LinkedIn**: The first time you run them, a browser window will open. Simply log in as you normally would, and HamzAI will remember your session.
 
 ### Step 3: Start your Employee
-To start StructAI in "Daemon Mode" (where it runs in the background):
+To start HamzAI in "Daemon Mode" (where it runs in the background):
 ```bash
 python orchestrator.py --daemon
 ```
@@ -31,8 +31,8 @@ python orchestrator.py --daemon
 - `AI_Employee_Vault/Briefings/`: Daily strategic reports on what your AI found.
 
 ## 🆘 Troubleshooting
-- If a sentinel shows "OFFLINE" in `struct pulse`, try running it individually:
+- If a sentinel shows "OFFLINE" in `hamz pulse`, try running it individually:
   ```bash
-  python struct.py run gmail
+  python hamz.py run gmail
   ```
 - Check the `AI_Employee_Vault/Logs/` folder for detailed error reports.

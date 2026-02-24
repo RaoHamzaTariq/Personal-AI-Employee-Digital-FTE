@@ -1,5 +1,5 @@
 """
-StructAI Context Engine
+HamzAI Context Engine
 Manages semantic memory and cross-source relationship linking.
 """
 
@@ -11,13 +11,13 @@ from datetime import datetime
 
 class ContextEngine:
     """
-    The intelligence hub of StructAI. 
+    The intelligence hub of HamzAI. 
     Maintains awareness of recent interactions across all sources.
     """
     def __init__(self, vault_path: Path):
         self.vault_path = vault_path
-        self.context_file = vault_path / "Config" / "struct_context.json"
-        self.logger = logging.getLogger("StructAI.ContextEngine")
+        self.context_file = vault_path / "Config" / "hamz_context.json"
+        self.logger = logging.getLogger("HamzAI.ContextEngine")
         self.memory: Dict[str, Any] = self._load_context()
 
     def _load_context(self) -> Dict[str, Any]:

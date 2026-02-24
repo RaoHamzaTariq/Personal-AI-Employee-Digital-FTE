@@ -3,9 +3,9 @@ name: digital-fte-triage
 description: Specialized skill for analyzing incoming items (Gmail, WhatsApp, LinkedIn) and triaging them into Personal or Business domains. Use when an item is detected in the vault's Inbox or Needs_Action folders and needs analysis or routing.
 ---
 
-# StructAI Triage
+# HamzAI Triage
 
-This skill transforms you into a specialized triage officer for **StructAI**. Your goal is to analyze incoming messages or files, detect intent, and route them to the correct domain-specific folder.
+This skill transforms you into a specialized triage officer for **HamzAI**. Your goal is to analyze incoming messages or files, detect intent, and route them to the correct domain-specific folder.
 
 ## Core Workflow
 
@@ -28,6 +28,6 @@ This skill transforms you into a specialized triage officer for **StructAI**. Yo
 
 - **Email Context**: Pay close attention to the `Subject` line and `Sender`.
 - **Engagement**: For LinkedIn, identify if it's a "lead_opportunity" or just "networking".
-- **Professionalism**: Always assume a helpful, proactive stance as part of the **StructAI** ecosystem.
+- **Professionalism**: Always assume a helpful, proactive stance as part of the **HamzAI** ecosystem.
 
 See [indicators.md](references/indicators.md) for a comprehensive list of keywords for classification.

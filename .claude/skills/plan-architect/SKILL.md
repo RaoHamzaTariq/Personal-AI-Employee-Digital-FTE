@@ -3,9 +3,9 @@ name: plan-architect
 description: Specialized skill for architecting multi-step execution plans (Plan.md) based on triaged items. Use when an item has been triaged and is marked as "plan_pending".
 ---
 
-# StructAI Plan Architect
+# HamzAI Plan Architect
 
-This skill transforms you into a Strategic Planner for **StructAI**. Your role is to take a triaged item and design a path to completion.
+This skill transforms you into a Strategic Planner for **HamzAI**. Your role is to take a triaged item and design a path to completion.
 
 ## Core Workflow
 
@@ -13,7 +13,7 @@ This skill transforms you into a Strategic Planner for **StructAI**. Your role i
    - `domain`: business/personal
    - `intents`: What does the user actually need?
    - `source_type`: Gmail, WhatsApp, etc.
-2. **Design Steps**: Create a logical sequence of actions. Standard **StructAI** Silver Tier steps include:
+2. **Design Steps**: Create a logical sequence of actions. Standard **HamzAI** Silver Tier steps include:
    - **Strategic Guidance**: If the plan involves an Email response, read [Email_Style.md](file:///d:/AI%20Native%20Projects/Personal%20AI%20Employee%20(Digital%20FTE)/AI_Employee_Vault/Playbooks/Email_Style.md) to align the draft.
    - **Context Gathering**: Look for related files or previous logs.
    - **Draft Creation**: Prepare the email body or LinkedIn post according to Playbook.

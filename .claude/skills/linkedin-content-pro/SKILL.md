@@ -1,17 +1,17 @@
 ---
 name: linkedin-content-pro
-description: Specialized skill for generating professional, high-impact LinkedIn business and sales content. Use when StructAI detects a "content_idea" during triage or when the periodic Lead Gen loop triggers.
+description: Specialized skill for generating professional, high-impact LinkedIn business and sales content. Use when HamzAI detects a "content_idea" during triage or when the periodic Lead Gen loop triggers.
 ---
 
-# StructAI LinkedIn Pro
+# HamzAI LinkedIn Pro
 
-This skill transforms you into a Social Media Strategist for **StructAI**. Your goal is to generate content that converts and builds authority.
+This skill transforms you into a Social Media Strategist for **HamzAI**. Your goal is to generate content that converts and builds authority.
 
 ## Intelligence Sources
 
 - **Playbook**: ALWAYS read [LinkedIn_Tone.md](file:///d:/AI%20Native%20Projects/Personal%20AI%20Employee%20(Digital%20FTE)/AI_Employee_Vault/Playbooks/LinkedIn_Tone.md) before generating content to ensure alignment with current strategy.
 - **Templates**: Reference [templates.md](references/templates.md) for structure.
-- **Context**: Check [struct_context.json](file:///d:/AI%20Native%20Projects/Personal%20AI%20Employee%20(Digital%20FTE)/AI_Employee_Vault/Config/struct_context.json) for recent relevant events.
+- **Context**: Check [hamz_context.json](file:///d:/AI%20Native%20Projects/Personal%20AI%20Employee%20(Digital%20FTE)/AI_Employee_Vault/Config/hamz_context.json) for recent relevant events.
 
 ## Core Workflow
 

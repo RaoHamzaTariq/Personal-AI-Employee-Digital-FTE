@@ -1,6 +1,6 @@
 """
-StructAI Command Center
-Bespoke CLI for managing StructAI.
+HamzAI Command Center
+Bespoke CLI for managing HamzAI.
 """
 
 import argparse
@@ -13,14 +13,14 @@ import time
 
 from Core.config import Config
 
-class StructCLI:
+class HamzCLI:
     def __init__(self):
-        self.version = "2.0.0-struct"
-        self.parser = argparse.ArgumentParser(description=f"StructAI Command Center v{self.version}")
+        self.version = "2.0.0-hamz"
+        self.parser = argparse.ArgumentParser(description=f"HamzAI Command Center v{self.version}")
         self._setup_args()
 
     def _setup_args(self):
-        subparsers = self.parser.add_subparsers(dest="command", help="StructAI commands")
+        subparsers = self.parser.add_subparsers(dest="command", help="HamzAI commands")
 
         # Pulse (Status/Health)
         pulse = subparsers.add_parser("pulse", help="Check system health and sentinel status")
@@ -33,7 +33,7 @@ class StructCLI:
 
         # Run (Targeted Sentinel)
         run = subparsers.add_parser("run", help="Run a specific sentinel once")
-        run.add_argument("sentinel", choices=["gmail", "whatsapp", "linkedin", "all"], help="The sentinel to run")
+        run.add_argument("sentinel", choices=["gmail", "whatsapp", "linkedin", "file", "all"], help="The sentinel to run")
 
     def run(self):
         args = self.parser.parse_args()
@@ -42,7 +42,7 @@ class StructCLI:
             self.parser.print_help()
             return
 
-        print(f"--- StructAI Control Hub [v{self.version}] ---")
+        print(f"--- HamzAI Control Hub [v{self.version}] ---")
         
         if args.command == "pulse":
             self.do_pulse()
@@ -55,7 +55,7 @@ class StructCLI:
 
     def do_pulse(self):
         print("🔍 Scanning Sentinel Pulse States...")
-        sentinels = ["gmail", "whatsapp", "linkedin"]
+        sentinels = ["gmail", "whatsapp", "linkedin", "file"]
         now = time.time()
         
         for s in sentinels:
@@ -95,5 +95,5 @@ class StructCLI:
             os.system(f"python Watchers/{sentinel}_watcher.py")
 
 if __name__ == "__main__":
-    cli = StructCLI()
+    cli = HamzCLI()
     cli.run()

@@ -1,6 +1,6 @@
 """
-StructAI Orchestrator
-Modular, event-driven runner for StructAI.
+HamzAI Orchestrator
+Modular, event-driven runner for HamzAI.
 """
 
 import signal
@@ -14,11 +14,15 @@ from pathlib import Path
 from Core.config import Config
 from Core.events import bus, Event
 from Core.context import ContextEngine
-from Core.watcher_orchestrator import WatcherOrchestrator
 
-class StructOrchestrator:
+from Watchers.gmail_watcher import GmailWatcher
+from Watchers.whatsapp_watcher import WhatsAppWatcher
+from Watchers.linkedin_watcher import LinkedInWatcher
+from Watchers.file_watcher import FileWatcher
+
+class HamzOrchestrator:
     """
-    Main controller for StructAI.
+    Main controller for HamzAI.
     Coordinates sentinel threads and reacts to system events.
     """
     def __init__(self, dry_run: bool = False):
@@ -28,7 +32,8 @@ class StructOrchestrator:
         # Initialize Core Intelligence
         Config.ensure_vault_structure()
         self.context = ContextEngine(Config.VAULT_PATH)
-        self.watcher_manager = WatcherOrchestrator(str(Config.PROJECT_ROOT / "config.json"))
+        self.threads = []
+        self.watchers = []
         
         # Setup Logging
         self.logger = self._setup_logging()
@@ -49,10 +54,10 @@ class StructOrchestrator:
             format="%(asctime)s [%(name)s] %(levelname)s - %(message)s",
             handlers=[
                 logging.StreamHandler(sys.stdout),
-                logging.FileHandler(Config.LOGS / "struct_orchestrator.log"),
+                logging.FileHandler(Config.LOGS / "hamz_orchestrator.log"),
             ],
         )
-        return logging.getLogger("StructAI.Orchestrator")
+        return logging.getLogger("HamzAI.Orchestrator")
 
     def _subscribe_events(self):
         """Register handlers for system-wide events."""
@@ -61,7 +66,7 @@ class StructOrchestrator:
         self.logger.info("Event subscriptions established")
 
     def _signal_handler(self, sig, frame):
-        self.logger.info("Shutdown signal received. Closing StructAI...")
+        self.logger.info("Shutdown signal received. Closing HamzAI...")
         self.running = False
 
     # ── Event Handlers ────────────────────────────────────────────────── #
@@ -87,18 +92,23 @@ class StructOrchestrator:
     def run_daemon(self):
         """Main heartbeat loop."""
         self.logger.info("="*40)
-        self.logger.info("StructAI Orchestrator v2.0 - DAEMON ACTIVE")
+        self.logger.info("HamzAI Orchestrator v2.0 - DAEMON ACTIVE")
         self.logger.info(f"Dry Run: {self.dry_run}")
         self.logger.info("="*40)
 
-        # Start legacy watchers but bridge them to the new event bus
-        # In the next phase, we refactor watchers to emit directly
-        try:
-            self.watcher_manager.initialize_watchers()
-            self.watcher_manager.start_all_watchers()
-            self.logger.info("Sentinels activated")
-        except Exception as e:
-            self.logger.error(f"Failed to start Sentinels: {e}")
+        # Initialize and start watchers
+        self.watchers = [
+            GmailWatcher(),
+            WhatsAppWatcher(),
+            LinkedInWatcher(),
+            FileWatcher()
+        ]
+
+        for watcher in self.watchers:
+            thread = threading.Thread(target=watcher.run, daemon=True)
+            thread.start()
+            self.threads.append(thread)
+            self.logger.info(f"Started {watcher.name} sentinel thread")
 
         while self.running:
             try:
@@ -109,14 +119,26 @@ class StructOrchestrator:
                 
                 # 2. Maintenance Pulse
                 if now.minute % 15 == 0 and now.second < 10:
-                    self.logger.info("StructAI Heartbeat: All systems healthy.")
+                    self.logger.info("HamzAI Heartbeat: All systems healthy.")
                 
                 time.sleep(1)
             except Exception as e:
                 self.logger.error(f"Error in main loop: {e}")
                 time.sleep(5)
 
-        self.logger.info("StructAI Orchestrator stopped cleanly.")
+        self.logger.info("HamzAI Orchestrator stopped cleanly.")
+
+    def run_once(self):
+        """Run a single maintenance and sentinel cycle."""
+        self.logger.info("Performing single system scan...")
+        self.generate_briefing()
+        
+        watchers = [GmailWatcher(), WhatsAppWatcher(), LinkedInWatcher(), FileWatcher()]
+        for watcher in watchers:
+            self.logger.info(f"Running {watcher.name} cycle...")
+            watcher.run_once()
+        
+        self.logger.info("Single scan completed.")
 
     def generate_briefing(self):
         """Proactive strategic briefing trigger."""
@@ -128,7 +150,7 @@ created: {datetime.now().isoformat()}
 status: pending
 ---
 
-# StructAI Strategic Briefing Task
+# HamzAI Strategic Briefing Task
 
 Analyze the current vault state and generate a daily report in `AI_Employee_Vault/Briefings/`.
 Focus on:
@@ -141,13 +163,13 @@ Focus on:
 
 if __name__ == "__main__":
     import argparse
-    parser = argparse.ArgumentParser(description="StructAI Orchestrator")
+    parser = argparse.ArgumentParser(description="HamzAI Orchestrator")
     parser.add_argument("--daemon", action="store_true", help="Run indefinitely")
     parser.add_argument("--once", action="store_true", help="Run a single maintenance cycle")
     args = parser.parse_args()
 
-    orchestrator = StructOrchestrator()
+    orchestrator = HamzOrchestrator()
     if args.once:
-        orchestrator.generate_briefing()
+        orchestrator.run_once()
     else:
         orchestrator.run_daemon()

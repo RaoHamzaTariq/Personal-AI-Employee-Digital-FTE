@@ -1,6 +1,6 @@
 """
-StructAI WhatsApp Sentinel
-Standardized WhatsApp watcher for StructAI.
+HamzAI WhatsApp Sentinel
+Standardized WhatsApp watcher for HamzAI.
 """
 
 import time
@@ -17,7 +17,7 @@ from .base_watcher import BaseWatcher
 
 class WhatsAppWatcher(BaseWatcher):
     """
-    WhatsApp Sentinel for StructAI.
+    WhatsApp Sentinel for HamzAI.
     Monitors for messages with keywords and emits detection events.
     """
     def __init__(self):

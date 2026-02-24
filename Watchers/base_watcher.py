@@ -1,5 +1,5 @@
 """
-StructAI Base Sentinel
+HamzAI Base Sentinel
 Standardized template for all watchers (Sentinels).
 """
 
@@ -15,7 +15,7 @@ from Core.config import Config
 from Core.events import bus
 
 class HealthMonitor:
-    """Health monitoring for StructAI Sentinels."""
+    """Health monitoring for HamzAI Sentinels."""
     def __init__(self):
         self.success_count = 0
         self.error_count = 0
@@ -36,7 +36,7 @@ class HealthMonitor:
 
 class BaseWatcher(abc.ABC):
     """
-    Base Sentinel class for StructAI.
+    Base Sentinel class for HamzAI.
     Automatically handles logging, state, and event emission.
     """
     def __init__(self, name: str, interval: int = 60):
@@ -56,7 +56,7 @@ class BaseWatcher(abc.ABC):
         self.logger = self._setup_logging()
 
     def _setup_logging(self) -> logging.Logger:
-        logger = logging.getLogger(f"StructAI.Sentinel.{self.name.capitalize()}")
+        logger = logging.getLogger(f"HamzAI.Sentinel.{self.name.capitalize()}")
         logger.setLevel(getattr(logging, Config.LOG_LEVEL))
         return logger
 
@@ -76,7 +76,7 @@ class BaseWatcher(abc.ABC):
         self.state_path.write_text(json.dumps(state_to_save, indent=2))
 
     def emit_new_item(self, item_id: str, source: str, subject: str, path: str, metadata: Dict[str, Any]):
-        """Standardized event emission for the StructAI bus."""
+        """Standardized event emission for the HamzAI bus."""
         bus.emit(
             event_type="new_item_detected",
             source=self.name,

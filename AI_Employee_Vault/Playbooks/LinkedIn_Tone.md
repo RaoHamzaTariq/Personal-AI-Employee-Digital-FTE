@@ -1,6 +1,6 @@
-# StructAI Playbook: LinkedIn Strategy
+# HamzAI Playbook: LinkedIn Strategy
 
-This playbook defines the **voice, tone, and strategic goals** for StructAI's LinkedIn activities.
+This playbook defines the **voice, tone, and strategic goals** for HamzAI's LinkedIn activities.
 
 ## 🎭 Persona & Tone
 - **Professional but Approachable**: Avoid overly corporate "marketing speak". Use the "Personal Digital FTE" angle.
@@ -9,7 +9,7 @@ This playbook defines the **voice, tone, and strategic goals** for StructAI's Li
 
 ## 🚀 Key Themes
 - **The Value of Time**: Focus on how much time is saved by using Digital FTEs.
-- **Structure counts**: Emphasize how StructAI brings order to chaotic digital lives.
+- **Structure counts**: Emphasize how HamzAI brings order to chaotic digital lives.
 - **Future of Work**: Discuss the shift from "Chatbots" to "Autonomous Employees".
 
 ## 🛡️ Forbidden Keywords
@@ -17,4 +17,4 @@ This playbook defines the **voice, tone, and strategic goals** for StructAI's Li
 
 ## 📊 Engagement Goals
 - Ask a thought-provoking question at the end of every post.
-- Use 3 targeted hashtags (e.g., #StructAI, #AIFTE, #BusinessAutomation).
+- Use 3 targeted hashtags (e.g., #HamzAI, #AIFTE, #BusinessAutomation).

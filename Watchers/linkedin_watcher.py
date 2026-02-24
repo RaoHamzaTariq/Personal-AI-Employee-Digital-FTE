@@ -1,6 +1,6 @@
 """
-StructAI LinkedIn Sentinel
-Standardized LinkedIn watcher for StructAI.
+HamzAI LinkedIn Sentinel
+Standardized LinkedIn watcher for HamzAI.
 """
 
 import time
@@ -17,7 +17,7 @@ from .base_watcher import BaseWatcher
 
 class LinkedInWatcher(BaseWatcher):
     """
-    LinkedIn Sentinel for StructAI.
+    LinkedIn Sentinel for HamzAI.
     Monitors for messages, notifications, and connection requests.
     """
     def __init__(self):
