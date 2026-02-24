@@ -1,0 +1,99 @@
+"""
+StructAI Command Center
+Bespoke CLI for managing StructAI.
+"""
+
+import argparse
+import sys
+import os
+from pathlib import Path
+import json
+from datetime import datetime
+import time
+
+from Core.config import Config
+
+class StructCLI:
+    def __init__(self):
+        self.version = "2.0.0-struct"
+        self.parser = argparse.ArgumentParser(description=f"StructAI Command Center v{self.version}")
+        self._setup_args()
+
+    def _setup_args(self):
+        subparsers = self.parser.add_subparsers(dest="command", help="StructAI commands")
+
+        # Pulse (Status/Health)
+        pulse = subparsers.add_parser("pulse", help="Check system health and sentinel status")
+        
+        # Triage (Force scan)
+        triage = subparsers.add_parser("triage", help="Trigger an immediate scan of all sentinels")
+
+        # Report (Strategy)
+        report = subparsers.add_parser("report", help="Generate a strategic status report")
+
+        # Run (Targeted Sentinel)
+        run = subparsers.add_parser("run", help="Run a specific sentinel once")
+        run.add_argument("sentinel", choices=["gmail", "whatsapp", "linkedin", "all"], help="The sentinel to run")
+
+    def run(self):
+        args = self.parser.parse_args()
+        
+        if not args.command:
+            self.parser.print_help()
+            return
+
+        print(f"--- StructAI Control Hub [v{self.version}] ---")
+        
+        if args.command == "pulse":
+            self.do_pulse()
+        elif args.command == "triage":
+            self.do_triage()
+        elif args.command == "report":
+            self.do_report()
+        elif args.command == "run":
+            self.do_run(args.sentinel)
+
+    def do_pulse(self):
+        print("🔍 Scanning Sentinel Pulse States...")
+        sentinels = ["gmail", "whatsapp", "linkedin"]
+        now = time.time()
+        
+        for s in sentinels:
+            state_file = Config.CONFIG / f"state_{s}.json"
+            if state_file.exists():
+                try:
+                    state = json.loads(state_file.read_text())
+                    last_check = state.get("last_check", 0)
+                    diff = now - last_check
+                    
+                    status = "✅ OPERATIONAL" if diff < 3600 else "⚠️ STALE"
+                    if diff > 86400: status = "❌ OFFLINE"
+                    
+                    print(f"{status} {s.capitalize()} Sentinel (Last Seen: {int(diff/60)}m ago)")
+                except:
+                    print(f"❌ ERROR reading {s} state.")
+            else:
+                print(f"⚪ {s.capitalize()} Sentinel: NOT CONFIGURED")
+        
+        print(f"✅ Context Engine: ACTIVE (Vault: {Config.VAULT_PATH})")
+
+    def do_triage(self):
+        print("Initiating full system triage via Orchestrator...")
+        os.system("python orchestrator.py --once")
+
+    def do_report(self):
+        print(f"Generating Strategic Report for {datetime.now().strftime('%Y-%m-%d')}...")
+        os.system("python orchestrator.py --once") 
+        print(f"✅ Report trigger sent. Check {Config.PLANS}/PROMPT_daily_briefing.md")
+
+    def do_run(self, sentinel):
+        print(f"🚀 Launching {sentinel} Sentinel Execution...")
+        if sentinel == "all":
+            os.system("python orchestrator.py --once")
+        else:
+            # We can run the watcher script directly if it has a __main__
+            os.system(f"python Watchers/{sentinel}_watcher.py")
+
+if __name__ == "__main__":
+    cli = StructCLI()
+    cli.run()

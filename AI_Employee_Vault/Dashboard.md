@@ -1,7 +1,7 @@
 ---
 title: "Atlas - Silver Tier Status Dashboard"
-created: "2026-02-11T00:00:00Z"
-updated: "2026-02-18T00:00:00Z"
+created: "2026-02-21T14:04:29.624369Z"
+updated: "2026-02-21T14:04:29.624414Z"
 status: "active"
 type: "dashboard"
 tier: "silver"
@@ -11,19 +11,21 @@ tier: "silver"
 
 ## ⚙️ Current Status
 - **System Health:** Operational
-- **Last Update:** 2026-02-18T12:00:00.000000Z
+- **Last Update:** 2026-02-22T16:26:06.855423Z
+- **Tier:** Silver
 - **Uptime:** Initializing
 - **Version:** Silver Tier v2.0.0
 - **Mode:** DEV_MODE (Simulated Actions)
+- **Tier:** Silver
 
 ## 📥 Open Items (Needs Action)
-- **Total Count:** 0
-- **Personal Items:** 0
-- **Business Items:** 0
-- **General Items:** 0
+- **Total Count:** 13
+- **Personal Items:** 2
+- **Business Items:** 8
+- **General Items:** 3
 
 ## 🔄 In Progress
-- **Count:** 0
+- **Count:** 22
 - **Items:** None at this time
 
 ## ✅ Completed Today
@@ -33,67 +35,58 @@ tier: "silver"
 ## 📊 Multi-Source Monitoring
 ### 📧 Gmail Watcher
 - **Status:** Operational
-- **Last Check:** 2026-02-18T11:58:00Z
-- **New Emails:** 0
-- **Important Emails:** 0
-- **Pending Actions:** 0
-
+- **Last Check:** 2026-02-22T11:09:18Z
 ### 📱 WhatsApp Watcher
 - **Status:** Operational
-- **Last Check:** 2026-02-18T11:55:00Z
+- **Last Check:** 2026-02-21T14:04:29Z
 - **Keyword Matches:** 0
 - **Urgent Alerts:** 0
 - **Pending Actions:** 0
 
 ### 💼 LinkedIn Watcher
 - **Status:** Operational
-- **Last Check:** 2026-02-18T11:50:00Z
+- **Last Check:** 2026-02-21T14:04:29Z
 - **New Messages:** 0
 - **Engagement Alerts:** 0
 - **Content Suggestions:** 0
 
-### 📁 File System Watcher (Legacy)
-- **Status:** Operational
-- **Last Check:** 2026-02-18T11:59:00Z
-- **New Files:** 0
-- **Pending Actions:** 0
 
 ## 📋 Approval Pipeline
-- **Pending Approval:** {{pending_approvals_count}}
-  - Email Drafts: {{email_drafts_pending}}
-  - LinkedIn Posts: {{linkedin_posts_pending}}
-  - High-Risk Items: {{high_risk_pending}}
-- **Approved Ready for Execution:** {{approved_count}}
-  - Email Drafts: {{email_drafts_approved}}
-  - LinkedIn Posts: {{linkedin_posts_approved}}
-- **Emergency Status:** {{emergency_status}}
-  - System Operational: {{system_operational}}
-  - Active Alerts: {{active_alerts_count}}
+- **Pending Approval:** 0
+  - Email Drafts: 0
+  - LinkedIn Posts: 0
+  - High-Risk Items: 0
+- **Approved Ready for Execution:** 0
+  - Email Drafts: 0
+  - LinkedIn Posts: 0
+- **Emergency Status:** N/A
+  - System Operational: True
+  - Active Alerts: 0
 
 ## 📊 System Metrics
 - **Total Processed:** 0 items
-- **Active Plans:** 0
-- **Log Files:** 2
+- **Active Plans:** 22
+- **Log Files:** 4
 - **Rejected Items:** 0
 - **Domain Classification Accuracy:** 0%
 - **Avg. Response Time:** N/A
 
 ## 📁 Folder Status
-- **Inbox:** 2 files
+- **Inbox:** 0 files
 - **Needs_Action/Personal:** 0 files
 - **Needs_Action/Business:** 0 files
 - **Needs_Action/General:** 0 files
-- **Plans:** 0 files
+- **Plans:** 22 files
 - **Pending_Approval/Email:** 0 files
 - **Pending_Approval/LinkedIn:** 0 files
 - **Approved/Email:** 0 files
 - **Approved/LinkedIn:** 0 files
 - **Done:** 0 files
-- **Logs:** 2 files
+- **Logs:** 4 files
 - **Rejected:** 0 files
 
 ## 🚨 Alerts
 - No active alerts
 
 ---
-*Last updated: 2026-02-18T12:00:00.000000Z*
+*Last updated: 2026-02-22T16:26:06.856115Z*

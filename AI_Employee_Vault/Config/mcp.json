@@ -1,22 +1,6 @@
 {
   "servers": [
     {
-      "name": "email",
-      "command": "node",
-      "args": ["./mcp-servers/email-mcp/dist/index.js"],
-      "env": {
-        "GMAIL_CREDENTIALS": "${VAULT_PATH}/Config/gmail_credentials.json",
-        "SENDGRID_API_KEY": "${SENDGRID_API_KEY}",
-        "DRY_RUN": "${DEV_MODE}"
-      },
-      "capabilities": ["draft", "send", "search", "label"],
-      "approval_required": true,
-      "rate_limits": {
-        "emails_per_hour": 10,
-        "emails_per_day": 50
-      }
-    },
-    {
       "name": "linkedin",
       "command": "python",
       "args": ["./mcp-servers/linkedin-mcp/server.py"],

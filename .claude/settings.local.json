@@ -6,7 +6,16 @@
       "Bash(cmd /c \"dir:*)",
       "Bash(dir:*)",
       "Bash(python -c:*)",
-      "Bash(python integration_tester.py:*)"
+      "Bash(python integration_tester.py:*)",
+      "Bash(python -m pytest:*)",
+      "Bash(del \"D:\\\\AI Native Projects\\\\Personal AI Employee \\(Digital FTE\\)\\\\AI_Employee_Vault\\\\task_planner.py\")",
+      "Bash(python orchestrator.py:*)",
+      "Bash(npm install typescript --save-dev)",
+      "Bash(npm install)",
+      "Bash(npx tsc)",
+      "Bash(pip install:*)",
+      "Bash(npx playwright install:*)",
+      "Bash(python server.py:*)"
     ]
   }
 }

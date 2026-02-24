@@ -16,7 +16,6 @@
   "author": "Atlas Digital FTE",
   "license": "MIT",
   "dependencies": {
-    "@modelcontextprotocol/sdk": "^0.1.0",
     "googleapis": "^126.0.1",
     "zod": "^3.22.4",
     "dotenv": "^16.3.1",
@@ -26,7 +25,6 @@
     "@types/node": "^20.8.2",
     "typescript": "^5.2.2",
     "tsx": "^3.12.2",
-    "@types/google__google-spreadsheet": "^0.0.11",
     "vitest": "^0.34.6",
     "@eslint/js": "^9.0.0",
     "eslint": "^9.0.0"
