@@ -54,7 +54,7 @@ class HamzCLI:
             self.do_run(args.sentinel)
 
     def do_pulse(self):
-        print("🔍 Scanning Sentinel Pulse States...")
+        print("[*] Scanning Sentinel Pulse States...")
         sentinels = ["gmail", "whatsapp", "linkedin", "file"]
         now = time.time()
         
@@ -66,28 +66,29 @@ class HamzCLI:
                     last_check = state.get("last_check", 0)
                     diff = now - last_check
                     
-                    status = "✅ OPERATIONAL" if diff < 3600 else "⚠️ STALE"
-                    if diff > 86400: status = "❌ OFFLINE"
+                    status = "[SUCCESS]" if diff < 3600 else "[STALE]"
+                    if diff > 86400: status = "[OFFLINE]"
                     
-                    print(f"{status} {s.capitalize()} Sentinel (Last Seen: {int(diff/60)}m ago)")
+                    print(f" {status} {s.capitalize()} Sentinel (Last Seen: {int(diff/60)}m ago)")
                 except:
-                    print(f"❌ ERROR reading {s} state.")
+                    print(f" [ERROR] reading {s} state.")
             else:
-                print(f"⚪ {s.capitalize()} Sentinel: NOT CONFIGURED")
+                print(f" [MISSING] {s.capitalize()} Sentinel: NOT CONFIGURED")
         
-        print(f"✅ Context Engine: ACTIVE (Vault: {Config.VAULT_PATH})")
+        print(f"[*] Context Engine: ACTIVE (Vault: {Config.VAULT_PATH})")
+        print(f"[*] Current Tier: {Config.TIER.upper()}")
 
     def do_triage(self):
-        print("Initiating full system triage via Orchestrator...")
+        print("[*] Initiating full system triage via Orchestrator...")
         os.system("python orchestrator.py --once")
 
     def do_report(self):
-        print(f"Generating Strategic Report for {datetime.now().strftime('%Y-%m-%d')}...")
+        print(f"[*] Generating Strategic Report for {datetime.now().strftime('%Y-%m-%d')}...")
         os.system("python orchestrator.py --once") 
-        print(f"✅ Report trigger sent. Check {Config.PLANS}/PROMPT_daily_briefing.md")
+        print(f"[SUCCESS] Report trigger sent. Check {Config.PLANS}/PROMPT_daily_briefing.md")
 
     def do_run(self, sentinel):
-        print(f"🚀 Launching {sentinel} Sentinel Execution...")
+        print(f"[*] Launching {sentinel} Sentinel Execution...")
         if sentinel == "all":
             os.system("python orchestrator.py --once")
         else:
