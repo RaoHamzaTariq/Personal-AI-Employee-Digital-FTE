@@ -1,0 +1,30 @@
+orchestrator:
+  tier: gold
+  dev_mode: true
+  log_level: INFO
+
+  # Autonomous Reasoning (Ralph Wiggum)
+  autonomous_loop:
+    enabled: true
+    max_iterations: 10
+    completion_promise: "TASK_COMPLETE"
+    stop_on_error: false
+
+  health_check:
+    interval: 30
+    auto_restart: true
+
+  scheduler:
+    timezone: "PKT"
+    quiet_hours:
+      start: "23:00"
+      end: "07:00"
+      pause_non_urgent: true
+
+  mcp_servers:
+    - name: email
+      enabled: true
+    - name: linkedin
+      enabled: true
+    - name: odoo
+      enabled: true

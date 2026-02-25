@@ -15,6 +15,19 @@
         "posts_per_day": 5,
         "comments_per_day": 20
       }
+    },
+    {
+      "name": "odoo",
+      "command": "python",
+      "args": ["./mcp-servers/odoo-mcp/server.py"],
+      "env": {
+        "ODOO_URL": "${ODOO_URL}",
+        "ODOO_DB": "${ODOO_DB}",
+        "ODOO_USERNAME": "${ODOO_USERNAME}",
+        "ODOO_PASSWORD": "${ODOO_PASSWORD}"
+      },
+      "capabilities": ["create_invoice", "read_accounting", "sync_crm", "audit_revenue"],
+      "approval_required": true
     }
   ],
   "global_settings": {

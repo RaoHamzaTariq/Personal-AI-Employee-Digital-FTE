@@ -34,6 +34,12 @@ class Config:
     PENDING = VAULT_PATH / "Pending_Approval"
     APPROVED = VAULT_PATH / "Approved"
     
+    # ── Gold Tier Paths ──────────────────────────────────────────────── #
+    BRIEFINGS = VAULT_PATH / "Briefings"
+    ACCOUNTING = VAULT_PATH / "Accounting"
+    ODOO_SYNC = VAULT_PATH / "Odoo_Sync"
+    IN_PROGRESS = VAULT_PATH / "In_Progress"
+    
     # ── Execution Settings ─────────────────────────────────────────── #
     TIER = os.getenv("HAMZ_TIER", "silver")
     CHECK_INTERVAL = int(os.getenv("CHECK_INTERVAL", "60"))
@@ -67,6 +73,7 @@ class Config:
             cls.NEEDS_ACTION / "Personal",
             cls.NEEDS_ACTION / "Business",
             cls.NEEDS_ACTION / "General",
+            cls.NEEDS_ACTION / "Strategic",
             cls.PLANS, 
             cls.DONE, 
             cls.LOGS, 
@@ -75,7 +82,14 @@ class Config:
             cls.PENDING,
             cls.PENDING / "Email",
             cls.PENDING / "LinkedIn",
-            cls.APPROVED
+            cls.PENDING / "WhatsApp",
+            cls.APPROVED,
+            cls.BRIEFINGS,
+            cls.ACCOUNTING,
+            cls.ODOO_SYNC,
+            cls.IN_PROGRESS,
+            cls.IN_PROGRESS / "Local",
+            cls.IN_PROGRESS / "Cloud"
         ]
         for d in dirs:
             d.mkdir(parents=True, exist_ok=True)
