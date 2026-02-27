@@ -60,8 +60,8 @@ def migrate():
         (odoo_mcp_path / "server.py").write_text("# Odoo MCP Server Implementation Placeholder\n")
 
     print(f"\n[SUCCESS] Migration to GOLD TIER completed at {datetime.now().strftime('%H:%M:%S')}")
-    print(f"📍 Vault: {Config.VAULT_PATH.absolute()}")
-    print("🚀 Run 'python hamz.py pulse' to verify status.")
+    print(f"[*] Vault: {Config.VAULT_PATH.absolute()}")
+    print("[*] Run 'python hamz.py pulse' to verify status.")
 
 if __name__ == "__main__":
     migrate()

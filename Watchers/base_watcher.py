@@ -124,9 +124,33 @@ class BaseWatcher(abc.ABC):
             self.health.record_error()
 
     def run(self):
-        """Main execution loop."""
-        self.logger.info(f"Sentinel {self.name} activated. Interval: {self.interval}s")
+        """Main execution loop for all watchers with safety gates."""
+        from Core.safety_manager import SafetyManager
+        sm = SafetyManager(Config.VAULT_PATH)
+        
+        self.logger.info(f"Sentinel {self.__class__.__name__} starting...")
         self.running = True
         while self.running:
-            self.run_once()
+            # Check Emergency Stop
+            if (Config.VAULT_PATH / "Config" / "EMERGENCY_STOP").exists():
+                self.logger.critical("EMERGENCY STOP SIGNAL RECEIVED. SHUTTING DOWN.")
+                self.running = False
+                break
+            
+            # Check Circuit Breaker
+            if not sm.can_execute(self.__class__.__name__):
+                self.logger.warning(f"Circuit breaker open for {self.__class__.__name__}. Skipping check.")
+                time.sleep(60)
+                continue
+
+            try:
+                self.check()
+                self.health.success_count += 1
+            except Exception as e:
+                self.health.error_count += 1
+                should_retry = sm.handle_error(self.__class__.__name__, e)
+                if not should_retry:
+                    self.logger.error(f"Critical error in {self.__class__.__name__}. Suspending loop.")
+                    time.sleep(self.interval * 5) # Slow down on failure
+
             time.sleep(self.interval)

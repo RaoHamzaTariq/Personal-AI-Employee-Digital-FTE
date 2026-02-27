@@ -1,0 +1,52 @@
+{
+    "server_name": "hamzai-odoo-mcp",
+    "version": "1.0.0",
+    "safety_level": "restricted",
+    "tools": {
+        "create_invoice": {
+            "risk_level": "low",
+            "requires_approval": false,
+            "rate_limit": "20/hour",
+            "dry_run_supported": true,
+            "reversible": true,
+            "undo_tool": "cancel_invoice"
+        },
+        "record_payment": {
+            "risk_level": "high",
+            "requires_approval": true,
+            "approval_mechanism": "file_based",
+            "approval_threshold": "$100",
+            "rate_limit": "10/hour",
+            "dry_run_supported": true,
+            "reversible": false
+        },
+        "create_expense": {
+            "risk_level": "medium",
+            "requires_approval": true,
+            "approval_exceptions": [
+                "recurring < $50"
+            ],
+            "rate_limit": "50/day",
+            "dry_run_supported": true,
+            "reversible": true
+        },
+        "get_financial_report": {
+            "risk_level": "low",
+            "requires_approval": false,
+            "rate_limit": "10/hour",
+            "dry_run_supported": true,
+            "reversible": true
+        },
+        "reconcile_bank_statement": {
+            "risk_level": "medium",
+            "requires_approval": true,
+            "rate_limit": "5/day",
+            "dry_run_supported": true,
+            "reversible": false
+        }
+    },
+    "global_limits": {
+        "max_requests_per_minute": 30,
+        "circuit_breaker_threshold": 5
+    }
+}

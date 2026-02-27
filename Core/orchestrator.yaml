@@ -7,6 +7,10 @@ orchestrator:
   autonomous_loop:
     enabled: true
     max_iterations: 10
+    timeout_minutes: 5
+    max_cost_limit: 10.0
+    interval: 60
+    stop_hook_enabled: true
     completion_promise: "TASK_COMPLETE"
     stop_on_error: false
 

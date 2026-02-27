@@ -55,8 +55,16 @@ class FileWatcher(BaseWatcher):
         """Create an entry in Needs_Action for the new file."""
         filename = f"FILE_{int(time.time())}_{item['filename']}.md"
         
-        # Determine domain (basic fallback)
-        domain = "Business" if any(x in item['filename'].lower() for x in ['invoice', 'report', 'project', 'contract']) else "General"
+        if "receipt" in item['filename'].lower() or "expense" in item['filename'].lower():
+            from Core.workflows import WorkflowManager
+            wm = WorkflowManager(Config.VAULT_PATH)
+            wm.trigger_expense_workflow(item['filename'], item['full_path'])
+            domain = "Business"
+            filename = f"WORKFLOW_Expense_{int(time.time())}.md"
+        else:
+            domain = "Business" if any(x in item['filename'].lower() for x in ['invoice', 'report', 'project', 'contract']) else "General"
+            filename = f"FILE_{int(time.time())}_{item['filename']}.md"
+            
         target_path = Config.NEEDS_ACTION / domain / filename
 
         content = f"""---

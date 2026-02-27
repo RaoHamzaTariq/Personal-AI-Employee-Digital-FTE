@@ -1,0 +1,14 @@
+[
+  {
+    "type": "finance",
+    "domain": "shared",
+    "message": "Personal budget at 80%. Business expense approvals exceeding $500 should be carefully reviewed.",
+    "priority": "high"
+  },
+  {
+    "type": "briefing",
+    "domain": "business",
+    "message": "Client meeting in 1 hour. Prep briefing: [link_to_doc]",
+    "priority": "high"
+  }
+]
