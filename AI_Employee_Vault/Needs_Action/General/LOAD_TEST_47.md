@@ -1,1 +1,0 @@
-Task 47 for load testing.

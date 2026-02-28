@@ -1,1 +1,0 @@
-Task 70 for load testing.

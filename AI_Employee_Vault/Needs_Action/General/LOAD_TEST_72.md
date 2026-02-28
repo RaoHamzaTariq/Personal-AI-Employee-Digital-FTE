@@ -1,1 +1,0 @@
-Task 72 for load testing.
