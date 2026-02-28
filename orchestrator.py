@@ -27,8 +27,8 @@ class HamzOrchestrator:
         
         # Initialize Core Intelligence
         Config.ensure_vault_structure()
-        from .intelligence_engine import IntelligenceEngine
-        from .dashboard_generator import DashboardGenerator
+        from Core.intelligence_engine import IntelligenceEngine
+        from Core.dashboard_generator import DashboardGenerator
         
         self.ce = ContextEngine(Config.VAULT_PATH)
         self.ie = IntelligenceEngine(Config.VAULT_PATH, self.ce)
@@ -80,7 +80,7 @@ class HamzOrchestrator:
     def handle_new_item(self, event: Event):
         item_path = Path(event.data.get("path"))
         self.logger.info(f"Handling new item event: {item_path.name}")
-        self.context.add_reference(
+        self.ce.add_reference(
             source_id=event.data.get("id"),
             descriptor=f"New {event.data.get('source')} item: {event.data.get('subject')}",
             metadata=event.data
@@ -94,7 +94,7 @@ class HamzOrchestrator:
         The Autonomous Reasoning Loop (Ralph Wiggum).
         Periodically checks for pending tasks and initiates agent cycles.
         """
-        from .ralph_loop import RalphLoopManager
+        from Core.ralph_loop import RalphLoopManager
         
         loop_config = self.gold_config["orchestrator"]["autonomous_loop"]
         if not loop_config.get("enabled", False):
@@ -145,15 +145,12 @@ class HamzOrchestrator:
         self.logger.info("="*40)
 
         # Start Watchers
-        from Watchers.social_watcher import SocialWatcher
-        from Watchers.slack_watcher import SlackWatcher
-        from Watchers.calendar_watcher import CalendarWatcher
-        from Watchers.banking_sentinel import BankingSentinel
+        from Watchers.facebook_watcher import FacebookWatcher
+        from Watchers.x_watcher import XWatcher
         
         self.watchers = [
             GmailWatcher(), WhatsAppWatcher(), LinkedInWatcher(), 
-            FileWatcher(), SocialWatcher(), SlackWatcher(), 
-            CalendarWatcher(), BankingSentinel()
+            FileWatcher(), FacebookWatcher(), XWatcher()
         ]
         for watcher in self.watchers:
             thread = threading.Thread(target=watcher.run, daemon=True)
@@ -194,7 +191,11 @@ class HamzOrchestrator:
     def run_once(self):
         self.logger.info("Performing single system scan...")
         self.generate_briefing()
-        watchers = [GmailWatcher(), WhatsAppWatcher(), LinkedInWatcher(), FileWatcher()]
+        
+        from Watchers.facebook_watcher import FacebookWatcher
+        from Watchers.x_watcher import XWatcher
+        
+        watchers = [GmailWatcher(), WhatsAppWatcher(), LinkedInWatcher(), FileWatcher(), FacebookWatcher(), XWatcher()]
         for watcher in watchers:
             self.logger.info(f"Running {watcher.name} cycle...")
             watcher.run_once()
@@ -206,7 +207,7 @@ class HamzOrchestrator:
         Daily briefings are prompts for the CEO, weekly briefings are autonomous reports.
         """
         if recurring_type == "weekly":
-            from .briefing_manager import BriefingManager
+            from Core.briefing_manager import BriefingManager
             self.logger.info("Triggering Autonomous Weekly CEO Briefing...")
             bm = BriefingManager(Config.VAULT_PATH)
             report_path = bm.generate_weekly_report()

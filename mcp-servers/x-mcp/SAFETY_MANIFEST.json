@@ -1,0 +1,37 @@
+{
+    "server_name": "atlas-x-mcp",
+    "version": "1.0.0",
+    "safety_level": "restricted",
+    "tools": {
+        "draft_x_post": {
+            "risk_level": "low",
+            "requires_approval": false,
+            "rate_limit": "20/day",
+            "dry_run_supported": true,
+            "reversible": true,
+            "undo_tool": "delete_draft"
+        },
+        "schedule_x_post": {
+            "risk_level": "high",
+            "requires_approval": true,
+            "approval_mechanism": "file_based",
+            "rate_limit": "5/day",
+            "dry_run_supported": true,
+            "reversible": false,
+            "restrictions": [
+                "requires_human_approval"
+            ]
+        },
+        "generate_x_summary": {
+            "risk_level": "low",
+            "requires_approval": false,
+            "rate_limit": "100/day",
+            "dry_run_supported": true,
+            "reversible": true
+        }
+    },
+    "global_limits": {
+        "max_requests_per_minute": 60,
+        "circuit_breaker_threshold": 5
+    }
+}
