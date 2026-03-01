@@ -1,0 +1,212 @@
+{
+  "main": {
+    "id": "34daf944c3170033",
+    "type": "split",
+    "children": [
+      {
+        "id": "20cff8318887caea",
+        "type": "tabs",
+        "children": [
+          {
+            "id": "664ffb040510c4df",
+            "type": "leaf",
+            "state": {
+              "type": "empty",
+              "state": {},
+              "icon": "lucide-file",
+              "title": "New tab"
+            }
+          }
+        ]
+      }
+    ],
+    "direction": "vertical"
+  },
+  "left": {
+    "id": "0eb1b8bf6f3afac4",
+    "type": "split",
+    "children": [
+      {
+        "id": "f37230ed3125e4fc",
+        "type": "tabs",
+        "children": [
+          {
+            "id": "98451353387cfe67",
+            "type": "leaf",
+            "state": {
+              "type": "file-explorer",
+              "state": {
+                "sortOrder": "alphabetical",
+                "autoReveal": false
+              },
+              "icon": "lucide-folder-closed",
+              "title": "Files"
+            }
+          },
+          {
+            "id": "7be81161a51eb424",
+            "type": "leaf",
+            "state": {
+              "type": "search",
+              "state": {
+                "query": "",
+                "matchingCase": false,
+                "explainSearch": false,
+                "collapseAll": false,
+                "extraContext": false,
+                "sortOrder": "alphabetical"
+              },
+              "icon": "lucide-search",
+              "title": "Search"
+            }
+          },
+          {
+            "id": "3d4399614aaad084",
+            "type": "leaf",
+            "state": {
+              "type": "bookmarks",
+              "state": {},
+              "icon": "lucide-bookmark",
+              "title": "Bookmarks"
+            }
+          }
+        ]
+      }
+    ],
+    "direction": "horizontal",
+    "width": 300
+  },
+  "right": {
+    "id": "424f4a57b972b7ba",
+    "type": "split",
+    "children": [
+      {
+        "id": "ffe4ea44d43cc4d5",
+        "type": "tabs",
+        "children": [
+          {
+            "id": "e5a31ce6abd0946f",
+            "type": "leaf",
+            "state": {
+              "type": "backlink",
+              "state": {
+                "collapseAll": false,
+                "extraContext": false,
+                "sortOrder": "alphabetical",
+                "showSearch": false,
+                "searchQuery": "",
+                "backlinkCollapsed": false,
+                "unlinkedCollapsed": true
+              },
+              "icon": "links-coming-in",
+              "title": "Backlinks"
+            }
+          },
+          {
+            "id": "a568585060ea0b63",
+            "type": "leaf",
+            "state": {
+              "type": "outgoing-link",
+              "state": {
+                "linksCollapsed": false,
+                "unlinkedCollapsed": true
+              },
+              "icon": "links-going-out",
+              "title": "Outgoing links"
+            }
+          },
+          {
+            "id": "80ba2d79f961f59b",
+            "type": "leaf",
+            "state": {
+              "type": "tag",
+              "state": {
+                "sortOrder": "frequency",
+                "useHierarchy": true,
+                "showSearch": false,
+                "searchQuery": ""
+              },
+              "icon": "lucide-tags",
+              "title": "Tags"
+            }
+          },
+          {
+            "id": "6c1555adc7f6b2d1",
+            "type": "leaf",
+            "state": {
+              "type": "all-properties",
+              "state": {
+                "sortOrder": "frequency",
+                "showSearch": false,
+                "searchQuery": ""
+              },
+              "icon": "lucide-archive",
+              "title": "All properties"
+            }
+          },
+          {
+            "id": "fda61a59fa248dd5",
+            "type": "leaf",
+            "state": {
+              "type": "outline",
+              "state": {
+                "file": "Untitled.base",
+                "followCursor": false,
+                "showSearch": false,
+                "searchQuery": ""
+              },
+              "icon": "lucide-list",
+              "title": "Outline of Untitled"
+            }
+          }
+        ],
+        "currentTab": 1
+      }
+    ],
+    "direction": "horizontal",
+    "width": 300,
+    "collapsed": true
+  },
+  "left-ribbon": {
+    "hiddenItems": {
+      "switcher:Open quick switcher": false,
+      "graph:Open graph view": false,
+      "canvas:Create new canvas": false,
+      "daily-notes:Open today's daily note": false,
+      "templates:Insert template": false,
+      "command-palette:Open command palette": false,
+      "bases:Create new base": false
+    }
+  },
+  "active": "664ffb040510c4df",
+  "lastOpenFiles": [
+    "Needs_Action/General/GMAIL_20260228_161156_Agentic memory video new APIs.md",
+    "Dashboard.md",
+    "Plans/PLAN_20260222_162001_README.md",
+    "Plans/PLAN_20260222_162001_GMAIL_20260220_160753_GMAIL_19c7ab.md",
+    "Plans/PLAN_20260222_162001_GMAIL_20260208_123240_GMAIL_19c3c2.md",
+    "Plans/PLAN_20260222_162001_GMAIL_20260207_114352_GMAIL_19c36d.md",
+    "Plans/PLAN_20260222_162000_GMAIL_20260204_100854_GMAIL_19c270.md",
+    "Plans/PLAN_20260222_162000_GMAIL_20260202_223020_GMAIL_19c1f6.md",
+    "Plans/PLAN_20260222_162000_GMAIL_20260129_154403_GMAIL_19c095.md",
+    "Plans/PLAN_20260222_162000_GMAIL_20260128_121649_GMAIL_19c037.md",
+    "Plans/PLAN_20260222_162000_README.md",
+    "Plans/PLAN_20260222_162000_GMAIL_20260127_215236_GMAIL_19c005.md",
+    "Plans/PLAN_20260222_161900_README.md",
+    "Plans/PLAN_20260222_161900_GMAIL_20260220_160753_GMAIL_19c7ab.md",
+    "Plans/PLAN_20260222_161900_GMAIL_20260208_123240_GMAIL_19c3c2.md",
+    "Plans/PLAN_20260222_161900_GMAIL_20260207_114352_GMAIL_19c36d.md",
+    "Plans/PLAN_20260222_161900_GMAIL_20260204_100854_GMAIL_19c270.md",
+    "Plans/PLAN_20260222_161859_GMAIL_20260202_223020_GMAIL_19c1f6.md",
+    "Plans/PLAN_20260222_161859_GMAIL_20260129_154403_GMAIL_19c095.md",
+    "Plans/PLAN_20260222_161859_GMAIL_20260128_121649_GMAIL_19c037.md",
+    "Plans/PLAN_20260222_161859_README.md",
+    "Plans/PLAN_20260222_161859_GMAIL_20260127_215236_GMAIL_19c005.md",
+    "Plans/PLAN_20260222_161759_README.md",
+    "Plans/PLAN_20260222_161759_GMAIL_20260220_160753_GMAIL_19c7ab.md",
+    "Plans/PLAN_20260222_161759_GMAIL_20260208_123240_GMAIL_19c3c2.md",
+    "Plans/PLAN_20260222_161759_GMAIL_20260207_114352_GMAIL_19c36d.md",
+    "Config/linkedin_session/storage_state.json",
+    "Untitled.base"
+  ]
+}

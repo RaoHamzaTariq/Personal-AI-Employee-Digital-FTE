@@ -1,0 +1,78 @@
+# Watcher Configuration for Silver Tier
+watchers:
+  # File System Watcher (Bronze tier capability preserved)
+  filesystem:
+    enabled: true
+    type: "filesystem"
+    config:
+      watch_directory: "./Inbox"
+      check_interval: 30
+      file_extensions: [".txt", ".pdf", ".docx", ".xlsx", ".csv", ".jpg", ".png"]
+      ignore_keywords: ["temp", "tmp", ".DS_Store"]
+    processing:
+      create_action_item: true
+      domain_classification: true
+      priority_scoring: true
+
+  # Gmail Watcher (Silver tier addition)
+  gmail:
+    enabled: true
+    type: "gmail"
+    config:
+      credentials_file: "./Config/gmail_credentials.json"
+      check_interval: 60
+      max_emails_per_check: 10
+      label_filter: ["INBOX", "UNREAD", "IMPORTANT"]
+      ignore_senders: ["noreply@", "notifications@"]
+      rate_limit_delay: 1000
+    processing:
+      create_action_item: true
+      domain_classification: true
+      priority_scoring: true
+      auto_reply: false  # Must go through approval
+
+  # WhatsApp Watcher (Silver tier addition)
+  whatsapp:
+    enabled: true
+    type: "whatsapp"
+    config:
+      browser_automation: true
+      check_interval: 300  # 5 minutes to avoid rate limiting
+      keyword_scan:
+        - "urgent"
+        - "asap"
+        - "invoice"
+        - "payment"
+        - "meeting"
+        - "important"
+      privacy_mode: true  # Don't log message content, only metadata
+    processing:
+      create_action_item: true
+      domain_classification: true
+      priority_scoring: true
+      auto_reply: false  # Silver tier: read-only; replies in Gold tier
+
+  # LinkedIn Watcher (Silver tier addition)
+  linkedin:
+    enabled: true
+    type: "linkedin"
+    config:
+      credentials:
+        email: "${LINKEDIN_EMAIL}"
+        password: "${LINKEDIN_PASSWORD}"
+      check_interval: 600  # 10 minutes due to API constraints
+      engagement_threshold: 5  # Only notify for posts with >5 reactions
+      connection_update_scan: true
+    processing:
+      create_action_item: true
+      domain_classification: true
+      priority_scoring: true
+      auto_reply: false  # Must go through approval
+
+# Global watcher settings
+global:
+  max_concurrent_watchers: 2
+  error_retry_attempts: 3
+  error_retry_delay: 300  # seconds
+  log_level: "INFO"
+  audit_logging: true
