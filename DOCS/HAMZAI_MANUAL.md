@@ -22,8 +22,13 @@ When a Sentinel sees something, it tells the Brain. The Brain:
 
 ### 3. The Memory (The Vault)
 Everything HamzAI sees, remembers, and plans is stored in your **AI_Employee_Vault**. This is where your employee keeps its files.
-- **Needs_Action/**: Where your employee puts things that need your attention.
-- **Playbooks/**: Where **YOU** tell your employee how to behave (e.g., "Be professional on LinkedIn").
+
+*   **Needs_Action/**: Where your employee puts things that need your attention (like a new email).
+*   **Pending_Approval/**: Where the employee puts **drafts** for you to read and approve.
+*   **Approved/**: **This is the "Send" button.** Move a draft here to tell HamzAI to send it!
+*   **Done/**: A history of everything your employee has finished.
+*   **Briefings/**: Your Monday Morning reports on how the business is doing.
+*   **Playbooks/**: Where **YOU** tell your employee how to behave (e.g., "Always be polite").
 
 ---
 
@@ -58,7 +63,14 @@ This is the best part. Go to the `AI_Employee_Vault/Playbooks/` folder. Open the
 ---
 
 ## 🛡️ Safety First
-HamzAI will **never** send an email or post on LinkedIn without your permission. It will always place a "Draft" in the `Pending_Approval` folder first. You are the boss; HamzAI is the assistant.
+HamzAI will **never** send an email or post on LinkedIn without your permission. It follows a strict "Human-in-the-Loop" rule:
+
+1.  HamzAI creates a draft in **Pending_Approval**.
+2.  You read it and make sure it looks good.
+3.  You move it to the **Approved** folder.
+4.  HamzAI sends it automatically!
+
+You are always the boss; HamzAI is just the assistant.
 
 ---
 

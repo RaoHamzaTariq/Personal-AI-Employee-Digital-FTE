@@ -18,25 +18,29 @@ The **HamzAI Digital FTE** is a fully autonomous AI employee that monitors your 
           ▼                   ▼                        ▼
    [Gmail Watcher]    [Facebook Watcher]       [X Watcher]
    [WhatsApp Watcher] [LinkedIn Watcher]       [File Watcher]
-          │                   │                        │
+           │                   │                        │
           └───────────────────┼────────────────────────┘
-                              ▼
-               ┌──────────────────────────────┐
-               │     AI_Employee_Vault/        │
-               │  ┌──────────┐ ┌───────────┐  │
-               │  │Needs_    │ │Pending_   │  │
-               │  │Action/   │ │Approval/  │  │
-               │  └──────────┘ └───────────┘  │
-               │  ┌──────────┐ ┌───────────┐  │
-               │  │Approved/ │ │Briefings/ │  │
-               │  └──────────┘ └───────────┘  │
-               └──────────────────────────────┘
-                              │
-        ┌─────────────────────┼──────────────────────┐
-        ▼                     ▼                      ▼
-  [linkedin-mcp]         [facebook-mcp]         [x-mcp]
-  [email-mcp]            [odoo-mcp]
 ```
+
+## 📂 The Vault — Detailed Structure
+
+The `AI_Employee_Vault/` is the single source of truth. It is a file-based database that stores everything the AI knows, plans, and does.
+
+| Folder | Purpose | Key Content |
+|---|---|---|
+| **Needs_Action/** | The AI's "Inbox". New items requiring response appear here. | `EMAIL_*.md`, `FACEBOOK_*.md`, etc. |
+| **Pending_Approval/** | AI drafts waiting for your review. | Proposed posts/replies. |
+| **Approved/** | **The Trigger.** Move drafts here to execute them. | Files waiting for Watcher pickup. |
+| **Done/** | History and Archive. | Completed tasks and sent posts. |
+| **In_Progress/** | Active state of the Ralph Wiggum Loop. | `*_checkpoint.json` files for long tasks. |
+| **Briefings/** | Strategic business intelligence reports. | Weekly/Daily CEO Briefings. |
+| **Playbooks/** | Rules of Engagement (Tone & Style). | `LinkedIn_Tone.md`, `Email_Style.md`. |
+| **Config/** | Technical state, sessions, and IDs. | `storage_state.json`, `state_*.json`. |
+| **Templates/** | Reusable document structures. | Briefing and Approval templates. |
+| **Skills/** | Capabilities documented for the AI. | Logic descriptions for the Ralph Loop. |
+| **Logs/** | Audit trail for security and debugging. | `hamz_orchestrator.log`. |
+
+---
 
 ## Components
 

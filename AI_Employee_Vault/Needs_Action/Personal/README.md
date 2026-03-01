@@ -1,3 +1,5 @@
-# Personal Needs Action Items
+# 👤 Needs Action — Personal
 
-This folder contains action items classified as Personal domain.
+Items specifically categorized as personal communications or tasks.
+
+- Includes: Personal emails or messages identified via the Personality Playbooks.

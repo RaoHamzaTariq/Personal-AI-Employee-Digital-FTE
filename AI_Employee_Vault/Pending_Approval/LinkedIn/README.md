@@ -1,3 +1,6 @@
-# LinkedIn Content Awaiting Approval
+# 💼 Pending Approval — LinkedIn
 
-This folder contains LinkedIn posts and engagement drafts awaiting human approval.
+Draft posts or replies for LinkedIn are stored here.
+
+- **To Send:** Move the file to `AI_Employee_Vault/Approved/LinkedIn/`.
+- **Action:** These will be posted natively via the LinkedIn Sentinel.

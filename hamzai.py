@@ -33,7 +33,11 @@ class HamzAICLI:
 
         # Run (Targeted Sentinel)
         run = subparsers.add_parser("run", help="Run a specific sentinel once")
-        run.add_argument("sentinel", choices=["gmail", "whatsapp", "linkedin", "file", "all"], help="The sentinel to run")
+        run.add_argument("sentinel", choices=["gmail", "whatsapp", "linkedin", "facebook", "x", "file", "all"], help="The sentinel to run")
+
+        # Login (Session Management)
+        login = subparsers.add_parser("login", help="Interactively log in to a platform and save session")
+        login.add_argument("platform", choices=["whatsapp", "facebook", "linkedin", "x"], help="The platform to log in to")
 
     def run(self):
         args = self.parser.parse_args()
@@ -52,6 +56,8 @@ class HamzAICLI:
             self.do_report()
         elif args.command == "run":
             self.do_run(args.sentinel)
+        elif args.command == "login":
+            self.do_login(args.platform)
 
     def do_pulse(self):
         print("[*] Scanning Sentinel Pulse States...")
@@ -92,8 +98,11 @@ class HamzAICLI:
         if sentinel == "all":
             os.system("python orchestrator.py --once")
         else:
-            # We can run the watcher script directly if it has a __main__
             os.system(f"python Watchers/{sentinel}_watcher.py")
+
+    def do_login(self, platform):
+        from Core.session_manager import SessionManager
+        SessionManager.login(platform)
 
 if __name__ == "__main__":
     cli = HamzAICLI()

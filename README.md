@@ -116,6 +116,7 @@ Unlike basic bots, HamzAI remembers relationships. A WhatsApp ping from a client
 Harness the power of your FTE with the `hamzai.py` interface.
 - `python hamzai.py pulse` - Check overall system health.
 - `python hamzai.py triage` - Force a scan of all sentinels.
+- `python hamzai.py login whatsapp` - Log in interactively and save session.
 - `python hamzai.py run whatsapp` - Run just the WhatsApp watcher once.
 
 ### 📝 Human-Editable Playbooks
