@@ -84,11 +84,60 @@ flowchart TB
 
 | Feature Category | Capability | Technical Implementation |
 |---|---|---|
+| **Multi-Platform** | **6-Platform Integration** | Gmail, LinkedIn, Facebook, X/Twitter, WhatsApp, and Odoo ERP unified under one orchestrator |
 | **Memory** | **Semantic Context Persistence** | Long-term memory stored in the Vault. The AI remembers cross-platform relationships (e.g., a WhatsApp message relating to a LinkedIn deal). |
 | **Execution** | **Native Browser Automation** | Uses Playwright to physically navigate dashboards, bypassing expensive or non-existent API limits. |
 | **Accounting** | **Odoo 17 Enterprise Sync** | Real-time financial data fetching and automated invoicing via JSON-RPC 2.0. |
 | **Reasoning** | **Ralph Wiggum Loop** | Multi-step task completion that can survive reboots via local checkpointing. |
 | **Safety** | **Folder-Based HITL** | Human-in-the-Loop governance. Execution only happens when a human moves a file to the `/Approved/` directory. |
+| **Content** | **AI-Powered Creation** | Generates platform-specific content using Claude's intelligence with brand voice consistency |
+| **Analytics** | **Cross-Platform Insights** | Correlates data across platforms for comprehensive business intelligence |
+
+---
+
+## 🎯 Platform-Specific Capabilities
+
+### 📧 Gmail Integration
+- **Smart Email Triage**: Automatically categorizes emails into Business/Personal/Strategic
+- **Intelligent Response Drafting**: Context-aware replies with proper tone
+- **Attachment Processing**: Extracts and processes invoices, documents, and images
+- **Thread Management**: Maintains conversation context across replies
+- **Calendar Integration**: Syncs with Odoo for appointment scheduling
+
+### 💼 LinkedIn Automation
+- **Content Creation**: Generates engaging posts with relevant hashtags
+- **Connection Management**: Intelligent connection requests and follow-ups
+- **Lead Generation**: Identifies and qualifies potential clients
+- **Message Automation**: Personalized outreach campaigns
+- **Analytics Tracking**: Monitors post performance and engagement
+
+### 📘 Facebook Management
+- **Page Monitoring**: Tracks mentions, comments, and messages
+- **Content Scheduling**: Plans and publishes posts at optimal times
+- **Community Management**: Responds to customer inquiries
+- **Ad Integration**: Coordinates with Facebook Ads (when approved)
+- **Event Promotion**: Creates and manages Facebook events
+
+### 🐦 X/Twitter Engagement
+- **Real-time Monitoring**: Tracks brand mentions and relevant hashtags
+- **Tweet Generation**: Creates platform-appropriate content
+- **Thread Creation**: Develops engaging tweet threads
+- **Trend Analysis**: Identifies and leverages trending topics
+- **Customer Service**: Responds to customer tweets and DMs
+
+### 📱 WhatsApp Business
+- **Instant Messaging**: Real-time customer communication
+- **Template Messages**: Pre-approved message templates
+- **Media Sharing**: Handles images, documents, and voice messages
+- **Group Management**: Manages business groups and broadcasts
+- **Integration Bridge**: Connects WhatsApp to other platforms
+
+### 💰 Odoo ERP Integration
+- **Invoice Automation**: Creates and sends invoices automatically
+- **Customer Sync**: Maintains customer data across platforms
+- **Inventory Management**: Tracks stock levels and reorders
+- **Financial Reporting**: Generates comprehensive financial reports
+- **Project Management**: Links communications to projects
 
 ---
 
@@ -155,16 +204,35 @@ python hamzai.py login [facebook|whatsapp|linkedin|x]
 
 For granular details on specific components, please refer to our deep-dive guides:
 
-- **[GETTING_STARTED.md](DOCS/GETTING_STARTED.md)** — Hardware demands, Python setup, and API keys.
-- **[ARCHITECTURE.md](DOCS/ARCHITECTURE.md)** — Class mappings and developer workflow.
-- **[ODOO_SETUP.md](DOCS/ODOO_SETUP.md)** — Docker configuration and accounting sync.
-- **[WATCHERS_GUIDE.md](DOCS/WATCHERS_GUIDE.md)** — Detailed sensory logic for each Sentinel.
-- **[APPROVAL_WORKFLOW.md](DOCS/APPROVAL_WORKFLOW.md)** — Governance and the 5-phase action lifecycle.
-- **[MCP_SERVERS_GUIDE.md](DOCS/MCP_SERVERS_GUIDE.md)** — Tool schemas and JSON-RPC 2.0 standards.
-- **[CEO_BRIEFING_GUIDE.md](DOCS/CEO_BRIEFING_GUIDE.md)** — AI reasoning chain for business reporting.
-- **[HAMZAI_MANUAL.md](DOCS/HAMZAI_MANUAL.md)** — Plain-English guide for non-technical CEOs.
-- **[TROUBLESHOOTING_GUIDE.md](DOCS/TROUBLESHOOTING_GUIDE.md)** — Expert-level debugging and log analysis.
-- **[TESTING_GUIDE.md](DOCS/TESTING_GUIDE.md)** — Performance benchmarking and resilience tests.
+### 📖 Essential Reading
+- **[Documentation Index](DOCS/INDEX.md)** — Complete map of all documentation
+- **[GETTING_STARTED.md](DOCS/GETTING_STARTED.md)** — Hardware demands, Python setup, and API keys
+- **[HAMZAI_MANUAL.md](DOCS/HAMZAI_MANUAL.md)** — Plain-English guide for non-technical CEOs
+- **[HAMZAI_MANUAL_ENHANCED.md](DOCS/HAMZAI_MANUAL_ENHANCED.md)** — Detailed CEO guide with examples
+- **[FEATURES_MATRIX.md](DOCS/FEATURES_MATRIX.md)** — Complete feature comparison across platforms
+- **[FAQ.md](DOCS/FAQ.md)** — Common questions and troubleshooting
+
+### 🏗️ Architecture & Technical
+- **[ARCHITECTURE.md](DOCS/ARCHITECTURE.md)** — Class mappings and developer workflow
+- **[ARCHITECTURE_DETAILED.md](DOCS/ARCHITECTURE_DETAILED.md)** — In-depth technical specifications
+- **[WATCHERS_GUIDE.md](DOCS/WATCHERS_GUIDE.md)** — Detailed sensory logic for each Sentinel
+- **[WATCHERS_GUIDE_ENHANCED.md](DOCS/WATCHERS_GUIDE_ENHANCED.md)** — Complete platform configuration guide
+- **[MCP_SERVERS_GUIDE.md](DOCS/MCP_SERVERS_GUIDE.md)** — Tool schemas and JSON-RPC 2.0 standards
+
+### 🔧 Platform-Specific Guides
+- **[PLATFORM_SETUP_OVERVIEW.md](DOCS/PLATFORM_SETUP_OVERVIEW.md)** — Multi-platform setup sequence
+- **[Facebook Integration](DOCS/facebook/)** — Pages, mentions, and engagement automation
+- **[LinkedIn Integration](DOCS/linkedin/)** — Professional networking and content management
+- **[X/Twitter Integration](DOCS/X/)** — Real-time monitoring and response system
+- **[WhatsApp Integration](DOCS/whatsapp/)** — Business messaging and automation
+- **[Gmail Integration](DOCS/gmail/)** — Email processing and intelligent routing
+- **[Odoo Integration](DOCS/odoo/)** — ERP synchronization and financial operations
+
+### ⚙️ Operations & Governance
+- **[APPROVAL_WORKFLOW.md](DOCS/APPROVAL_WORKFLOW.md)** — Governance and the 5-phase action lifecycle
+- **[CEO_BRIEFING_GUIDE.md](DOCS/CEO_BRIEFING_GUIDE.md)** — AI reasoning chain for business reporting
+- **[TROUBLESHOOTING_GUIDE.md](DOCS/TROUBLESHOOTING_GUIDE.md)** — Expert-level debugging and log analysis
+- **[TESTING_GUIDE.md](DOCS/TESTING_GUIDE.md)** — Performance benchmarking and resilience tests
 
 ---
 
