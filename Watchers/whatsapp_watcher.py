@@ -252,7 +252,20 @@ status: "{status}"
 
                 done_dir = Config.VAULT_PATH / "Done" / "WhatsApp"
                 done_dir.mkdir(parents=True, exist_ok=True)
-                md_file.rename(done_dir / md_file.name)
+                
+                # Robust move with timestamp
+                timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+                target_name = f"{md_file.stem}_{timestamp}{md_file.suffix}"
+                target_path = done_dir / target_name
+                
+                try:
+                    md_file.rename(target_path)
+                except FileExistsError:
+                    # Archive - Robust move with timestamp to avoid WinError 183
+                    self.logger.warning(f"File {md_file.name} already exists at target, replacing with timestamped version.")
+                    md_file.replace(target_path)
+                    
+                self.logger.info(f"Processed and moved {md_file.name} to Done/WhatsApp")
             except Exception as e:
                 self.logger.error(f"Failed to send approved WhatsApp {md_file.name}: {e}")
 

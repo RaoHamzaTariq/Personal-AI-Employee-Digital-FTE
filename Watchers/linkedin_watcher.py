@@ -44,17 +44,40 @@ class LinkedInWatcher(BaseWatcher):
                 user_agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/121.0.0.0 Safari/537.36",
                 viewport={'width': 1280, 'height': 720}
             )
+            # CRITICAL: Hide automation fingerprint
+            context.add_init_script("Object.defineProperty(navigator, 'webdriver', {get: () => undefined})")
             self.page = context.new_page()
-            self.page.goto('https://www.linkedin.com/feed/', wait_until='domcontentloaded')
             
-            # Check for login (Wait for the nav bar)
-            try:
-                self.page.wait_for_selector('.global-nav', timeout=20000)
-                self.logger.info("LinkedIn active")
+            # Start navigation
+            self.page.goto('https://www.linkedin.com/feed/', wait_until='domcontentloaded', timeout=60000)
+            time.sleep(5) # Let dynamic elements settle
+            
+            # Check for login via multiple indicators
+            login_indicators = [
+                '.global-nav',
+                '[data-test-global-nav-search-v2-input]',
+                'li.global-nav__nav-item',
+                '.feed-identity-module'
+            ]
+            
+            is_logged_in = False
+            for selector in login_indicators:
+                try:
+                    if self.page.is_visible(selector, timeout=5000):
+                        is_logged_in = True
+                        break
+                except:
+                    continue
+            
+            if is_logged_in:
                 self.is_authenticated = True
+                self.logger.info("LinkedIn session authenticated.")
                 return True
-            except PlaywrightTimeoutError:
-                self.logger.warning("LinkedIn login required.")
+            else:
+                self.logger.warning("LinkedIn login required or page failed to load.")
+                # Capture for debug
+                debug_path = Config.LOGS / "linkedin_auth_failure.png"
+                self.page.screenshot(path=str(debug_path))
                 self.is_authenticated = False
                 return False
         except Exception as e:
@@ -147,17 +170,169 @@ status: "pending"
     def create_post(self, content: str) -> bool:
         """Create a post on LinkedIn feed."""
         try:
-            self.page.goto('https://www.linkedin.com/feed/', wait_until='networkidle')
-            self.page.click('button:has-text("Start a post")')
-            self.page.wait_for_selector('.ql-editor[contenteditable="true"]')
-            self.page.fill('.ql-editor[contenteditable="true"]', content)
-            time.sleep(1) # Give it a second to validate input
-            self.page.click('button:has-text("Post")')
-            time.sleep(3) # Wait for upload
-            self.logger.info("Successfully posted to LinkedIn")
-            return True
+            self.page.goto('https://www.linkedin.com/feed/', wait_until='domcontentloaded', timeout=60000)
+            time.sleep(5)  # Let dynamic elements settle
+            
+            # 1. Trigger the composer
+            trigger_selectors = [
+                "button:has-text('Start a post')",
+                ".share-box-feed-entry__trigger",
+                "button.artdeco-button--tertiary.share-box-feed-entry__trigger"
+            ]
+            
+            triggered = False
+            for selector in trigger_selectors:
+                try:
+                    if self.page.is_visible(selector, timeout=5000):
+                        self.page.click(selector)
+                        triggered = True
+                        break
+                except:
+                    continue
+                    
+            if not triggered:
+                raise Exception("Could not find/trigger the LinkedIn post composer.")
+            
+            self.logger.info("LinkedIn composer triggered, waiting for editor to load...")
+
+            # 2. Seek the text area with a robust loop
+            input_selectors = [
+                ".ql-editor[contenteditable='true']",
+                "div.editor-content",
+                ".editor-container",
+                "div[role='textbox'][aria-label^='Post text']"
+            ]
+            
+            input_found = False
+            # LinkedIn often shows a centered spinner, we need to wait for it.
+            for attempt in range(3):
+                for selector in input_selectors:
+                    try:
+                        if self.page.is_visible(selector, timeout=10000):
+                            self.logger.info(f"Found LinkedIn editor: {selector}")
+                            self.page.click(selector) # Click specifically to focus
+                            # Sometimes fill() is better for large chunks, but type() triggers events
+                            self.page.keyboard.type(content)
+                            
+                            # CRITICAL: Trigger input events to enable the 'Post' button
+                            time.sleep(1)
+                            self.page.keyboard.press(" ")
+                            self.page.keyboard.press("Backspace")
+                            time.sleep(1)
+                            
+                            # FINAL ATTEMPT to focus
+                            self.page.click(selector)
+                            
+                            input_found = True
+                            break
+                    except:
+                        continue
+                if input_found: break
+                self.logger.info(f"Retrying editor find (Attempt {attempt+1})...")
+                time.sleep(3)
+            
+            if not input_found:
+                # Capture for debug before failing
+                res_path = Config.LOGS / f"linkedin_editor_not_found_{int(time.time())}.png"
+                self.page.screenshot(path=str(res_path))
+                raise Exception("Could not find the LinkedIn post editor after retries.")
+                
+            self.logger.info("Content injected into LinkedIn composer.")
+            time.sleep(3) # Let the 'Post' button enable itself
+            
+            # 3. Click the Post button
+            post_selectors = [
+                 # Be very specific with button types
+                "button.share-actions__primary-action",
+                "button:has-text('Post')",
+                ".share-actions__primary-action",
+                "div.share-box_actions button",
+                "[data-test-share-box-post-button]"
+            ]
+            
+            posted = False
+            self.logger.info("Scanning for active LinkedIn Post button...")
+            
+            for attempt in range(4):
+                for selector in post_selectors:
+                    try:
+                        # Re-scan every time to catch enabled button
+                        button = self.page.wait_for_selector(selector, state="visible", timeout=3000)
+                        if button:
+                            # Check aria-disabled
+                            is_disabled = button.get_attribute("aria-disabled") == "true"
+                            if not is_disabled:
+                                self.logger.info(f"Clicking LinkedIn Post button (Attempt {attempt+1}): {selector}")
+                                button.click(force=True)
+                                posted = True
+                                break
+                            else:
+                                self.logger.debug(f"LinkedIn button {selector} is found but aria-disabled=true.")
+                        if posted: break
+                    except:
+                        pass # Continue to next selector or retry
+                if posted: break
+                self.logger.info(f"Retrying Post button search/enable (Attempt {attempt+1})...")
+                # Try clicking the editor again to re-enable things
+                try: self.page.click(".ql-editor[contenteditable='true']", timeout=2000)
+                except: pass
+                time.sleep(3)
+            
+            if not posted:
+                # Last resort Ctrl+Enter
+                self.logger.info("Clicks failed to find active button, attempting Ctrl+Enter fallback.")
+                try:
+                    self.page.focus(".ql-editor[contenteditable='true']")
+                    self.page.keyboard.press("Control+Enter")
+                    posted = True 
+                    time.sleep(2)
+                except:
+                    pass
+
+            # 4. VERIFICATION - Wait for transition and check for BOTH success toast and composer hidden
+            self.logger.info("Verifying LinkedIn post submission...")
+            
+            # Primary success indicators:
+            # 1. Composer hidden
+            # 2. Success toast appears
+            # 3. URL might change (though LinkedIn often stays on /feed/)
+            
+            success_verified = False
+            for i in range(10): # 10 seconds total
+                try:
+                    # Check for success toast
+                    toast = self.page.query_selector(".artdeco-toast-item--success, .artdeco-inline-feedback--success")
+                    if toast:
+                        self.logger.info("LinkedIn success toast detected!")
+                        success_verified = True
+                        break
+                        
+                    # Check if composer is still visible
+                    is_visible = self.page.is_visible(".ql-editor[contenteditable='true']", timeout=1000)
+                    if not is_visible:
+                        self.logger.info("LinkedIn composer is now hidden.")
+                        success_verified = True
+                        break
+                except:
+                    pass
+                time.sleep(1)
+
+            if success_verified:
+                self.logger.info("LinkedIn post submission confirmed.")
+                return True
+            else:
+                self.logger.error("LinkedIn post verification failed: No success indicators found.")
+                res_path = Config.LOGS / f"linkedin_verify_fail_{int(time.time())}.png"
+                self.page.screenshot(path=str(res_path))
+                return False
+
         except Exception as e:
             self.logger.error(f"Failed to post to LinkedIn: {e}")
+            try:
+                debug_path = Config.LOGS / "linkedin_post_exception.png"
+                self.page.screenshot(path=str(debug_path))
+            except:
+                pass
             return False
 
     def process_approved(self):
@@ -197,7 +372,19 @@ status: "pending"
 
                 done_dir = Config.VAULT_PATH / "Done" / "LinkedIn"
                 done_dir.mkdir(parents=True, exist_ok=True)
-                md_file.rename(done_dir / md_file.name)
+                
+                # Robust move: Add timestamp to avoid WinError 183 if file already exists in Done
+                timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+                target_name = f"{md_file.stem}_{timestamp}{md_file.suffix}"
+                target_path = done_dir / target_name
+                
+                try:
+                    md_file.rename(target_path)
+                except FileExistsError:
+                    # In case of collision, replace or use unique ID
+                    md_file.replace(target_path)
+                
+                self.logger.info(f"Processed and moved {md_file.name} to Done/LinkedIn")
             except Exception as e:
                 self.logger.error(f"Failed to process approved LinkedIn {md_file.name}: {e}")
 

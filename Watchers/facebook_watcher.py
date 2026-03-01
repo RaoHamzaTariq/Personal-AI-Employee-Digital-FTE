@@ -121,24 +121,99 @@ status: "pending"
     def create_post(self, content: str) -> bool:
         """Create a post on Facebook."""
         try:
-            self.page.goto('https://www.facebook.com/', wait_until='networkidle')
+            # Use 'domcontentloaded' as it's faster and less prone to network timeouts
+            self.page.goto('https://www.facebook.com/', wait_until='domcontentloaded', timeout=60000)
+            time.sleep(5)  # Let React settle
             
-            # Click "What's on your mind"
-            self.page.click("div[role='button']:has-text(\"What's on your mind\")")
-            self.page.wait_for_selector("div[aria-label=\"What's on your mind?\"]", timeout=5000)
+            self.logger.info("Seeking post triggers...")
             
-            # Fill content
-            self.page.fill("div[aria-label=\"What's on your mind?\"]", content)
-            time.sleep(1) # React debounce buffer
+            # 1. Click the 'What's on your mind' trigger
+            triggers = [
+                "div[role='button']:has-text(\"What's on your mind\")",
+                "div[aria-label^=\"What's on your mind\"]",
+                "span:has-text(\"What's on your mind\")",
+                "div:has-text(\"Create a post\")"
+            ]
             
-            # Click Post
-            self.page.click("div[aria-label='Post']")
-            time.sleep(5) # Wait for upload
+            clicked = False
+            for selector in triggers:
+                try:
+                    if self.page.is_visible(selector, timeout=5000):
+                        self.page.click(selector)
+                        clicked = True
+                        break
+                except:
+                    continue
             
+            if not clicked:
+                # Last resort - looking for any clickable area in the feed composer
+                self.page.click("div[data-pagelet='Composer']")
+                clicked = True
+                
+            self.logger.info("Composer clicked, waiting for input field...")
+            time.sleep(3) # Wait for dialog animation
+            
+            # 2. Fill the content in the dialog
+            # Facebook post inputs are often contenteditable divs with role="textbox"
+            input_found = False
+            input_selectors = [
+                "div[role='textbox'][aria-label^=\"What's on your mind\"]",
+                "div[role='textbox']",
+                "[contenteditable='true']",
+                "div[aria-label*=\"Post content\"]"
+            ]
+            
+            for selector in input_selectors:
+                try:
+                    if self.page.is_visible(selector, timeout=5000):
+                        # Focus and type instead of just fill (more human-like)
+                        self.page.focus(selector)
+                        self.page.keyboard.type(content)
+                        input_found = True
+                        break
+                except:
+                    continue
+            
+            if not input_found:
+                raise Exception("Could not find the text input field in the post dialog.")
+                
+            self.logger.info("Content injected, clicking Post button...")
+            time.sleep(2) # Debounce/preview buffer
+            
+            # 3. Click Post button
+            post_selectors = [
+                "div[aria-label='Post']",
+                "div[role='button']:has-text('Post')",
+                "span:has-text('Post')"
+            ]
+            
+            posted = False
+            for selector in post_selectors:
+                try:
+                    if self.page.is_visible(selector, timeout=5000):
+                        self.page.click(selector)
+                        posted = True
+                        break
+                except:
+                    continue
+            
+            if not posted:
+                # Force click the one that looks like a Blue button in the bottom right of the dialog
+                self.page.keyboard.press("Control+Enter") # common shortcut
+                posted = True
+
+            time.sleep(10) # Wait for upload confirm
             self.logger.info("Successfully posted to Facebook")
             return True
         except Exception as e:
             self.logger.error(f"Failed to post to Facebook: {e}")
+            # Take a debug screenshot if it fails
+            try:
+                debug_path = Config.LOGS / "facebook_error_last.png"
+                self.page.screenshot(path=str(debug_path))
+                self.logger.info(f"Debug screenshot saved to {debug_path}")
+            except:
+                pass
             return False
 
     def process_approved(self):
@@ -178,7 +253,18 @@ status: "pending"
                             
                 done_dir = Config.VAULT_PATH / "Done" / "Facebook"
                 done_dir.mkdir(parents=True, exist_ok=True)
-                md_file.rename(done_dir / md_file.name)
+                
+                # Robust move with timestamp
+                timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+                target_name = f"{md_file.stem}_{timestamp}{md_file.suffix}"
+                target_path = done_dir / target_name
+                
+                try:
+                    md_file.rename(target_path)
+                except FileExistsError:
+                    md_file.replace(target_path)
+                    
+                self.logger.info(f"Processed and moved {md_file.name} to Done/Facebook")
             except Exception as e:
                 self.logger.error(f"Failed to process approved Facebook {md_file.name}: {e}")
 

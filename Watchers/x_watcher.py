@@ -44,16 +44,37 @@ class XWatcher(BaseWatcher):
             # CRITICAL: Hide automation fingerprint
             context.add_init_script("Object.defineProperty(navigator, 'webdriver', {get: () => undefined})")
             self.page = context.new_page()
-            # USE x.com directly and domcontentloaded
-            self.page.goto('https://x.com/home', wait_until='domcontentloaded')
             
-            # Check for login by looking for the post textarea
-            try:
-                self.page.wait_for_selector('div[data-testid="SideNav_NewTweet_Button"]', timeout=20000)
+            # Start navigation
+            self.page.goto('https://x.com/home', wait_until='domcontentloaded', timeout=60000)
+            time.sleep(5) # Let dynamic elements load
+            
+            # Check for login via multiple indicators
+            login_indicators = [
+                'div[data-testid="SideNav_NewTweet_Button"]',
+                'nav[role="navigation"]',
+                '[data-testid="AppTabBar_Home_Link"]',
+                'div[data-testid="primaryColumn"]'
+            ]
+            
+            is_logged_in = False
+            for selector in login_indicators:
+                try:
+                    if self.page.is_visible(selector, timeout=5000):
+                        is_logged_in = True
+                        break
+                except:
+                    continue
+            
+            if is_logged_in:
                 self.is_authenticated = True
+                self.logger.info("X (Twitter) session authenticated.")
                 return True
-            except PlaywrightTimeoutError:
-                self.logger.warning("X (Twitter) login required.")
+            else:
+                self.logger.warning("X (Twitter) login required or page failed to load.")
+                # Capture for debug
+                debug_path = Config.LOGS / "x_auth_failure.png"
+                self.page.screenshot(path=str(debug_path))
                 self.is_authenticated = False
                 return False
         except Exception as e:
@@ -122,21 +143,108 @@ status: "pending"
     def create_post(self, content: str) -> bool:
         """Create a post on X."""
         try:
-            self.page.goto('https://x.com/compose/post', wait_until='domcontentloaded')
-            self.page.wait_for_selector("[data-testid='tweetTextarea_0']", timeout=10000)
+            self.page.goto('https://x.com/compose/post', wait_until='domcontentloaded', timeout=60000)
+            time.sleep(5)  # Let dynamic elements settle
             
-            # Fill content
-            self.page.fill("[data-testid='tweetTextarea_0']", content)
-            time.sleep(1)
+            # 1. Seek the text area
+            input_selectors = [
+                "[data-testid='tweetTextarea_0']",
+                "div[role='textbox'][aria-label^='Post text']",
+                "div[contenteditable='true']"
+            ]
             
-            # Click Post
-            self.page.click("[data-testid='tweetButton']")
-            time.sleep(3) # Wait for UI confirmation
+            input_found = False
+            for selector in input_selectors:
+                try:
+                    if self.page.is_visible(selector, timeout=5000):
+                        self.page.focus(selector)
+                        self.page.keyboard.type(content)
+                        input_found = True
+                        break
+                except:
+                    continue
             
-            self.logger.info("Successfully posted to X")
-            return True
+            if not input_found:
+                raise Exception("Could not find the tweet text area.")
+                
+            self.logger.info("Content successfully injected into X composer.")
+            time.sleep(3) # Let the 'Post' button enable itself
+            
+            # 2. Click the Post button
+            post_selectors = [
+                "[data-testid='tweetButton']",
+                "[data-testid='tweetButtonInline']",
+                "div[aria-label='Post']",
+                "div[role='button']:has-text('Post')",
+                "span:has-text('Post')"
+            ]
+            
+            posted = False
+            self.logger.info("Scanning for active Post button...")
+            
+            # X sometimes needs 2-3 clicks if React is busy
+            for attempt in range(3):
+                for selector in post_selectors:
+                    try:
+                        buttons = self.page.query_selector_all(selector)
+                        for button in buttons:
+                            if button and button.is_visible():
+                                is_disabled = button.get_attribute("aria-disabled") == "true"
+                                if not is_disabled:
+                                    self.logger.info(f"Clicking Post button (Attempt {attempt+1}): {selector}")
+                                    button.click(force=True)
+                                    posted = True
+                                    time.sleep(2) # Wait to see if it closes
+                                    break
+                                else:
+                                    self.logger.debug(f"Post button {selector} is still disabled.")
+                        if posted: break
+                    except:
+                        continue
+                if posted: break
+                time.sleep(2)
+            
+            if not posted:
+                self.logger.info("Standard clicks failed/disabled, attempting keyboard shortcut Ctrl+Enter.")
+                self.page.keyboard.press("Control+Enter")
+                posted = True 
+                
+            # 3. VERIFICATION
+            self.logger.info("Verifying post submission...")
+            time.sleep(5)
+            
+            # Final check - composer should be gone or URL changed
+            is_composer_visible = False
+            try:
+                is_composer_visible = self.page.is_visible("[data-testid='tweetTextarea_0']", timeout=2000)
+            except:
+                pass
+
+            if not is_composer_visible or "/compose/post" not in self.page.url:
+                self.logger.info("Composer closed or URL changed. Post presumed successful.")
+                time.sleep(5) # Final buffer for success
+                return True
+            else:
+                self.logger.error("Post verification failed: Composer is still visible.")
+                res_path = Config.LOGS / f"x_post_fail_debug_{int(time.time())}.png"
+                self.page.screenshot(path=str(res_path))
+                # Last resort - extreme force
+                try:
+                    self.page.get_by_text("Post", exact=True).first.click(force=True)
+                    time.sleep(5)
+                    if not self.page.is_visible("[data-testid='tweetTextarea_0']", timeout=2000):
+                        return True
+                except:
+                    pass
+                return False
+
         except Exception as e:
             self.logger.error(f"Failed to post to X: {e}")
+            try:
+                debug_path = Config.LOGS / "x_post_exception.png"
+                self.page.screenshot(path=str(debug_path))
+            except:
+                pass
             return False
 
     def process_approved(self):
@@ -176,7 +284,18 @@ status: "pending"
                             
                 done_dir = Config.VAULT_PATH / "Done" / "X"
                 done_dir.mkdir(parents=True, exist_ok=True)
-                md_file.rename(done_dir / md_file.name)
+                
+                # Robust move with timestamp
+                timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+                target_name = f"{md_file.stem}_{timestamp}{md_file.suffix}"
+                target_path = done_dir / target_name
+                
+                try:
+                    md_file.rename(target_path)
+                except FileExistsError:
+                    md_file.replace(target_path)
+                
+                self.logger.info(f"Processed and moved {md_file.name} to Done/X")
             except Exception as e:
                 self.logger.error(f"Failed to process approved X {md_file.name}: {e}")
 
