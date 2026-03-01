@@ -93,3 +93,27 @@ desktop.ini
 # ==============================
 *.swp
 *.swo
+
+# ==============================
+# HamzAI Sensitive Data
+# ==============================
+# Ignore all session data for watchers
+AI_Employee_Vault/Config/*_session/
+AI_Employee_Vault/Config/gmail_token.pickle
+AI_Employee_Vault/Config/gmail_credentials.json
+
+# Ignore system state files
+AI_Employee_Vault/Config/state_*.json
+
+# Ignore logs and debug screenshots
+AI_Employee_Vault/Logs/
+*.png
+*.jpg
+*.jpeg
+
+# Odoo configuration
+odoo.conf
+
+# MCP Server configurations (if they contain tokens)
+AI_Employee_Vault/Config/mcp.json
+AI_Employee_Vault/Config/proactive_suggestions.json

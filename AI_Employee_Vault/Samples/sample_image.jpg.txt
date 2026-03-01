@@ -1,8 +1,0 @@
-Sample Image Placeholder
-========================
-
-This is a placeholder for an image file.
-In a real scenario, this would be an actual image file.
-File type: JPEG
-Dimensions: 1920x1080
-Size: 2.5 MB
