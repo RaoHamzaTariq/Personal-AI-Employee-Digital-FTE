@@ -1,141 +1,110 @@
-# 🐳 Odoo Setup Guide (Docker Compose)
+# 🐳 Odoo 17 Technical Setup & Integration Manual
 
-## What is Odoo?
-Odoo Community Edition is a free, open-source ERP used here as your business accounting system — storing invoices, recording payments, and tracking expenses. Your AI employee talks to it via the Odoo JSON-RPC API.
+Odoo 17 Community Edition acts as the **Relational Intelligence Layer** for HamzAI. It stores every client interaction, product price, and financial transaction, providing the AI with the context it needs to make smart business decisions.
 
 ---
 
-## Step 1: Prerequisites
+## 🏗️ Technical Architecture: The Data Bridge
 
-- **Docker Desktop** installed: https://www.docker.com/products/docker-desktop/
+HamzAI does not use the Odoo Web UI for operations; it communicates over the **XML-RPC 2.0 Web Service**.
 
-Verify:
+```mermaid
+sequenceDiagram
+    participant RL as Ralph Wiggum AI
+    participant MCP as Odoo MCP Server
+    participant O as Odoo Instance (Docker)
+    participant DB as Postgres (Docker)
+
+    RL->>MCP: call_tool(get_financial_data, {model: 'account.move'})
+    MCP->>O: XML-RPC common.authenticate(...)
+    O-->>MCP: Returns Internal UID
+    MCP->>O: execute_kw(db, uid, pass, 'account.move', 'search_read', [...])
+    O->>DB: SQL SELECT * FROM account_move WHERE ...
+    DB-->>O: Record Set
+    O-->>MCP: JSON-Serialized Data
+    MCP-->>RL: Structured Context Markdown
+```
+
+---
+
+## 🛠️ Phase 1: Docker Stack Configuration
+
+### 1. File: `docker-compose.yml` Detail
+The stack consists of two containers. Ensure your volume mapping is set for persistent storage on Windows paths.
+
+```yaml
+services:
+  hamzai_postgres:
+    image: postgres:15
+    environment:
+      POSTGRES_DB: hamzai_odoo
+      POSTGRES_USER: odoo
+      POSTGRES_PASSWORD: your_db_password
+    volumes:
+      - ./odoo-data/db:/var/lib/postgresql/data
+
+  hamzai_odoo:
+    image: odoo:17
+    depends_on:
+      - hamzai_postgres
+    ports:
+      - "8069:8069"
+    environment:
+      HOST: hamzai_postgres
+      USER: odoo
+      PASSWORD: your_db_password
+    volumes:
+      - ./odoo-data/addons:/mnt/extra-addons
+      - ./odoo-data/web:/var/lib/odoo
+```
+
+---
+
+## ⚙️ Phase 2: AI-Model Mapping (Advanced)
+
+To enable the AI to understand your Odoo setup, it maps specific "Models" to "Business Concepts".
+
+| Business Concept | Odoo Model Name | AI Logic |
+|---|---|---|
+| **Customers** | `res.partner` | Checked when a new Email/WhatsApp arrives. |
+| **Invoices** | `account.move` | Used for tracking revenue and payment status. |
+| **Quotes** | `sale.order` | Drafted when a client asks for a price list. |
+| **Inventory** | `stock.quant` | Consulted before promising product availability. |
+
+---
+
+## 🔐 Phase 3: Authentication & Security
+
+HamzAI uses the **Direct Admin Credential Path**. While Odoo supports API Keys, simple username/password authentication over Localhost is preferred for internal Docker networks.
+
+### Required `.env` Variables:
+- `ODOO_URL`: `http://localhost:8069`
+- `ODOO_DB`: `hamzai_odoo`
+- `ODOO_USERNAME`: `admin@hamzai.com`
+- `ODOO_PASSWORD`: [Your Admin Password]
+
+---
+
+## 🔍 Phase 4: Verification & Troubleshooting
+
+### 1. The Pulse Test
+Verify the AI can "Handshake" with Odoo:
 ```powershell
-docker --version
-docker compose version
+python hamzai.py run odoo
 ```
+**Success Log Output**:
+`[INFO] - Odoo Connection Established. UID: 2. Version: 17.0-Community.`
+
+### 2. Expert Troubleshooting Matrix
+
+| Error Code | Potential Cause | Fix |
+|---|---|---|
+| `Fault 1: Access Denied` | Wrong Username/DB Name | Double check `.env` against Step 3 of the database creator. |
+| `WinError 10061` | Docker is offline | Run `docker-compose ps`. Ensure both containers show 'Up'. |
+| `AttributeError: account.move` | Module not installed | Go to Apps → Search "Invoicing" → Click Install. |
+| `DB_NAME not found` | Postgres container sync | Restart the stack: `docker-compose restart`. |
 
 ---
 
-## Step 2: Start Odoo with Docker
-
-From the project root, run:
-
-```powershell
-docker-compose up -d
-```
-
-Wait ~30 seconds, then open: **http://localhost:8069**
-
----
-
-## Step 3: Create the Database
-
-When the Odoo **Database Manager** page opens:
-
-| Field | Value |
-|---|---|
-| Master Password | Any password you choose — save it! |
-| Database Name | `hamzai_odoo` |
-| Email | `admin@hamzai.com` |
-| Password | Your admin password |
-| Language | English |
-| Demo Data | ❌ Leave unchecked |
-
-Click **"Create Database"** — this takes 1–2 minutes.
-
----
-
-## Step 4: Install the Invoicing Module
-
-After the database is created and you are logged in:
-
-1. Go to the **Apps** menu (top navigation)
-2. Search: `Invoicing`
-3. Click **Install**
-4. Wait for installation to complete
-
----
-
-## Step 5: Configure Your `.env` File
-
-You authenticate with Odoo using your **admin email and password** (not an API key — API keys require MFA which is not needed here).
-
-Edit your `.env` file:
-
-```env
-ODOO_URL=http://localhost:8069
-ODOO_DB=hamzai_odoo
-ODOO_USERNAME=admin@hamzai.com
-ODOO_PASSWORD=your_admin_password_here
-```
-
-> **Note:** `ODOO_PASSWORD` replaces `ODOO_API_KEY`. The JSON-RPC API accepts username + password directly.
-
----
-
-## Step 6: Test the Connection
-
-```powershell
-python -c "
-import xmlrpc.client
-url = 'http://localhost:8069'
-db = 'hamzai_odoo'
-username = 'admin@hamzai.com'
-password = 'your_admin_password_here'
-
-common = xmlrpc.client.ServerProxy(f'{url}/xmlrpc/2/common')
-uid = common.authenticate(db, username, password, {})
-print(f'Connected! UID: {uid}')
-"
-```
-
-If it prints `Connected! UID: 2` (or any number), Odoo is ready.
-
----
-
-## Step 7: Verify the Odoo MCP Server
-
-```powershell
-cd mcp-servers/odoo-mcp
-python server.py
-```
-
-Type this JSON and press Enter:
-```json
-{"method": "tool_call", "tool_name": "get_financial_report", "params": {"report_type": "profit_loss", "date_from": "2026-01-01", "date_to": "2026-02-28"}}
-```
-
-With `DRY_RUN=true` you'll see a simulation message. With `DRY_RUN=false` and real credentials, it returns actual Odoo data.
-
----
-
-## Docker Management Commands
-
-```powershell
-# Start containers
-docker-compose up -d
-
-# Stop containers (keeps data)
-docker-compose down
-
-# Stop and WIPE all data (fresh start)
-docker-compose down -v
-
-# View Odoo logs
-docker-compose logs -f odoo
-
-# Check container status
-docker-compose ps
-```
-
----
-
-## Troubleshooting
-
-| Issue | Fix |
-|---|---|
-| Port 8069 already in use | Edit `docker-compose.yml`: change `"8069:8069"` to `"8070:8069"`, update `ODOO_URL` in `.env` |
-| Database creation fails | Run `docker-compose ps` — confirm `hamzai_postgres` shows as **healthy** |
-| Authentication fails in MCP | Double-check `ODOO_USERNAME` and `ODOO_PASSWORD` in `.env` match what you set in Step 3 |
-| "Cannot connect" error | Confirm Docker containers are running: `docker-compose ps` |
+## 📈 Expansion: Custom Odoo Addons
+If you have custom Odoo modules, you can expose them to the AI by adding the model name to the `ALLOW_LIST` in `mcp-servers/odoo-mcp/config.json`. This allows the FTE to manage custom business logic specific to your industry. 

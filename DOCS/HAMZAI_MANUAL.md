@@ -1,82 +1,92 @@
-# 📖 HamzAI: The Layman's Manual
+# 📖 HamzAI: The Definitive User & CEO Manual (Gold Tier)
 
-Welcome to **HamzAI**! This guide explains how your new Digital Employee works without using technical jargon. Think of HamzAI not as a "script," but as a smart assistant that lives in your computer.
-
----
-
-## 🏗️ How it Works (The Metaphor)
-
-To understand HamzAI, think of it like a human office worker:
-
-### 1. The Eyes (Sentinels)
-HamzAI has "Sentinels" that constantly watch your digital front doors.
-- **Gmail Sentinel**: Watches for important unread emails.
-- **WhatsApp Sentinel**: Watches for urgent messages with keywords like "Invoice" or "Help".
-- **LinkedIn Sentinel**: Watches for new messages and connection requests.
-
-### 2. The Brain (The Core)
-When a Sentinel sees something, it tells the Brain. The Brain:
-- **Remembers**: It checks the "Context Engine" to see if you've talked to this person before on a different app.
-- **Links**: It realizes that the WhatsApp message is actually about the project you discussed in Gmail yesterday.
-- **Plans**: It drafts a "Plan" on how to help you respond.
-
-### 3. The Memory (The Vault)
-Everything HamzAI sees, remembers, and plans is stored in your **AI_Employee_Vault**. This is where your employee keeps its files.
-
-*   **Needs_Action/**: Where your employee puts things that need your attention (like a new email).
-*   **Pending_Approval/**: Where the employee puts **drafts** for you to read and approve.
-*   **Approved/**: **This is the "Send" button.** Move a draft here to tell HamzAI to send it!
-*   **Done/**: A history of everything your employee has finished.
-*   **Briefings/**: Your Monday Morning reports on how the business is doing.
-*   **Playbooks/**: Where **YOU** tell your employee how to behave (e.g., "Always be polite").
+Welcome to the future of business operations. This manual is designed for the **CEO**, the **Strategist**, and the **Business Owner**. It avoids technical jargon to explain exactly how to manage, train, and collaborate with your Digital Full-Time Equivalent (FTE).
 
 ---
 
-You don't need to write code to use HamzAI. The system is split into two parts:
+## 🏛️ The "Digital Brain" Metaphor
 
-### 1. The Engine (The "Brain")
-The `orchestrator.py` file is the engine that stays running in the background. It does all the watching and thinking.
+To manage HamzAI effectively, you must understand its cognitive structure. Think of HamzAI as a highly skilled executive assistant with three distinct layers of mind:
 
-### 2. The Control Hub (The "Remote")
-The `hamzai.py` file is your control hub. You use this to talk to your employee and check their health. 
-
----
-
-## 🎮 Using the Control Hub
-
-### Checking System Health
-Open your "Terminal" (the black box where you type commands) and type:
-```bash
-python hamzai.py pulse
-```
-This is like a doctor's checkup. It tells you if all the "Eyes" are open and if the "Brain" is healthy.
-
-### Forcing a Scan
-If you're waiting for a specific message and want HamzAI to look right now:
-```bash
-python hamzai.py triage
-```
-
-### Changing the Personality
-This is the best part. Go to the `AI_Employee_Vault/Playbooks/` folder. Open the files (like `LinkedIn_Tone.md`) and just type in plain English how you want to sound. HamzAI will read your changes and immediately start acting that way.
+1.  **The Spine (The Orchestrator)**: The "Always-On" subconscious. It handles the breathing of the system—checking emails, scanning social feeds, and making sure the "Heart" (The Engine) is still beating.
+2.  **The Hands (The Watchers)**: The physical presence. These are the threads that actually "touch" the web. They move the mouse, type the keys, and click the "Send" buttons on your behalf.
+3.  **The Executive Mind (The Ralph Loop)**: The reasoning engine. This is where your AI "thinks." It reads your goals, analyzes incoming messages, and writes the drafts you see in your inbox.
 
 ---
 
-## 🛡️ Safety First
-HamzAI will **never** send an email or post on LinkedIn without your permission. It follows a strict "Human-in-the-Loop" rule:
+## 📅 A Detailed "Day in the Life" of Your FTE
 
-1.  HamzAI creates a draft in **Pending_Approval**.
-2.  You read it and make sure it looks good.
-3.  You move it to the **Approved** folder.
-4.  HamzAI sends it automatically!
+Here is the exact operational timeline of what your AI is doing while you focus on high-level strategy.
 
-You are always the boss; HamzAI is just the assistant.
+### 🌅 The Morning Triage (08:00 AM - 10:00 AM)
+*   **Perception**: The Sentinels scan Gmail, WhatsApp, and LinkedIn.
+*   **Contextualization**: The AI identifies a WhatsApp message from "John Doe." It cross-references Odoo and realizes John is a Gold-tier client who is late on a $1,500 payment.
+*   **Drafting**: Instead of a generic "hello," the AI writes a polite, context-aware invoice reminder in `Pending_Approval/WhatsApp/`.
+
+### ☀️ The Mid-Day Execution (11:00 AM - 02:00 PM)
+*   **Review Phase**: You open your Vault. You see 5 drafts. You approve 4 and edit 1 for a more "personal" touch.
+*   **Native Action**: Within seconds of you moving those files to `Approved/`, the Sentinels spring to life. They open the browser, navigate to the chats, and physically send the messages.
+
+### 🌆 The Evening Audit (05:00 PM - 07:00 PM)
+*   **Reporting**: The AI summarizes the day’s activities. It records that 92% of queries were handled and logs the success of the invoice reminder (John Doe clicked the payment link).
+*   **Housekeeping**: The system clears its short-term "Working Memory" (temp files) and prepares the log files for the night shift.
+
+### 🌑 The Sunday Strategic Briefing (11:00 PM Sunday)
+*   **Synthesis**: While you sleep, the AI pulls the total revenue from Odoo, calculates the social engagement from LinkedIn/X, and writes your **Monday Morning CEO Briefing**. It is waiting for you at the top of your inbox when you wake up.
 
 ---
 
-## 📋 Requirements
-1. **Python**: The language HamzAI speaks.
-2. **Internet**: So the Sentinels can see your messages.
-3. **Claude Code**: The engine that powers the planning.
+## 🧠 Training Your AI (The Playbooks)
 
-*HamzAI: Structure your digital presence.*
+You define HamzAI's personality and knowledge without writing a single line of code. Everything is managed through the `AI_Employee_Vault/Playbooks/` folder.
+
+### 1. `Company_Handbook.md` (The "Law")
+This is the most important file. Use it to define:
+*   **Tone of Voice**: "Professional, but use occasional emojis on WhatsApp. Never use emojis on LinkedIn."
+*   **Safety Limits**: "Never promise a discount higher than 10%. If a client asks for more, tell them you need to 'Check with the CEO'."
+*   **Expertise**: "Our company specializes in SaaS for dentists. If someone asks about legal advice, tell them we are not lawyers."
+
+### 2. `Project_Knowledge.md` (The "Experience")
+List your active projects here.
+*   *Example*: "Project Phoenix is our new AI integration. It costs $5,000 and takes 3 weeks to deploy."
+*   *Result*: When a lead asks about Project Phoenix, the AI won't guess—it will pull the exact price and timeline from this file.
+
+---
+
+## 🎮 Mastering the "Gold Tier" Controls
+
+You interact with the system using simple commands. Think of these as "Voice Commands" for your business.
+
+| Command | Layman's Explanation | When to Use? |
+| :--- | :--- | :--- |
+| **`python hamzai.py pulse`** | **The Health Check** | Use this every morning to make sure your AI "woke up" and is connected to the internet. |
+| **`python hamzai.py triage`** | **The Fast-Forward** | If you just received an urgent email and don't want to wait 2 minutes for the next scan, run this to force the AI to see it NOW. |
+| **`python hamzai.py login facebook`**| **The Key Refresh** | If the AI says it "can't see" Facebook, run this to re-log in and save your session cookies. |
+
+---
+
+## 🛡️ The "Human-in-the-Loop" Ironclad Guarantee
+
+We understand that trust is earned. HamzAI is designed so it **physically cannot** go rogue.
+
+*   **The "Approved" Gate**: The AI's hands (The Watchers) are programmed to *only* touch files inside the `Approved/` folder. Because only YOU can move files into that folder, you are the final filter for every single message.
+*   **The Audit Trail**: Every character the AI types is recorded in `AI_Employee_Vault/Logs/audit_trail.log`. You can review exactly what was sent, to whom, and at what time.
+*   **The Emergency Stop**: If you ever want the AI to stop instantly, just create a file named `EMERGENCY_STOP` in the `Config/` folder. The system will halt all activities within 10 seconds.
+
+---
+
+## 🆘 CEO Troubleshooting (No Coding Required)
+
+### "The AI sounds too 'robotic'."
+*   **Fix**: Update your `Company_Handbook.md`. Add a section titled "Voice and Style" and give it 3 examples of how YOU talk.
+
+### "I moved a file to Approved, but it's still there."
+*   **Fix**: Run `python hamzai.py pulse`. One of your platform "Sentinels" might have a red light. Usually, this just means you need to refresh your login.
+
+### "The Odoo numbers in my briefing are wrong."
+*   **Fix**: Ensure your invoices in Odoo are "Validated." The AI ignores "Draft" invoices during the strategic briefing to ensure your revenue numbers are accurate.
+
+---
+
+## 🏆 Final CEO Advice
+Treat HamzAI like a real employee. Give it feedback (by editing its drafts), give it clear goals (in `Business_Goals.md`), and it will scale your productivity beyond human limits.

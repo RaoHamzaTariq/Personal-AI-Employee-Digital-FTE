@@ -1,4 +1,4 @@
-# 🤖 HamzAI: Your Autonomous Digital FTE
+# 🤖 HamzAI: The Autonomous Digital FTE (Gold Tier)
 
 <p align="center">
   <img src="public/logo.png" alt="HamzAI Logo" width="200px">
@@ -6,47 +6,20 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/version-2.0.0--gold-gold.svg" alt="Version">
-  <img src="https://img.shields.io/badge/license-MIT-green.svg" alt="License">
+  <img src="https://img.shields.io/badge/Tier-Gold-ffd700.svg" alt="Tier">
+  <img src="https://img.shields.io/badge/Status-Production--Ready-brightgreen.svg" alt="Status">
   <img src="https://img.shields.io/badge/Agent-Autonomous%20FTE-orange.svg" alt="HamzAI Agent">
 </p>
 
-**HamzAI** is a complete "Gold Tier" Digital Full-Time Equivalent (FTE). It is an autonomous AI employee that lives on your machine, manages your communications, performs real accounting in Odoo, and provides strategic briefings every Monday morning.
+**HamzAI** is the world's first complete **Digital Full-Time Equivalent (FTE)**. Unlike static chatbots or simple automation scripts, HamzAI is a stateful, autonomous employee that lives on your server/machine, monitors your business perimeter 24/7, performs multi-platform reasoning, executes financial operations in Odoo, and delivers strategic intelligence to you every Monday morning.
 
 ---
 
-## 🗺️ Where to Start? (Reading Order)
+## 🏛️ Comprehensive System Architecture
 
-If this is your first time using HamzAI, please read the documentation in this order:
+HamzAI is built on a **Modular Sentinel-Engine Architecture**. It separates sensory perception from cognitive reasoning and native execution.
 
-1.  **[GETTING_STARTED.md](DOCS/GETTING_STARTED.md)** — The master setup guide for Python, Playwright, and Gmail.
-2.  **[ODOO_SETUP.md](DOCS/ODOO_SETUP.md)** — How to start the Docker-based accounting system.
-3.  **[APPROVAL_WORKFLOW.md](DOCS/APPROVAL_WORKFLOW.md)** — **CRITICAL.** Learn how to approve/reject AI actions.
-4.  **[HAMZAI_MANUAL.md](DOCS/HAMZAI_MANUAL.md)** — How to use the system every day without being a coder.
-5.  **[TESTING_GUIDE.md](DOCS/TESTING_GUIDE.md)** — How to verify everything is working correctly.
-
----
-
-## ⚙️ The Two Halves of HamzAI
-
-The project is split into two main components:
-
-### 1. The Engine (`orchestrator.py`)
-This is the **"Always-On" Brain**. It runs the background watchers (Gmail, LinkedIn, etc.) and executes the Ralph Wiggum autonomous loop. You start it with:
-```bash
-python orchestrator.py --daemon
-```
-
-### 2. The Remote Control (`hamzai.py`)
-This is the **CLI Tool**. Use it to check the heart rate of your AI, force a triage scan, or run a single sentinel.
-```bash
-python hamzai.py pulse
-```
-
----
-
-## 🏛️ HamzAI Architecture
-
-HamzAI operates on a **Perception → Contextual Reasoning → Unified Action** feedback loop.
+### 🔄 The Perception-Action Feedback Loop
 
 ```mermaid
 flowchart TB
@@ -59,85 +32,140 @@ flowchart TB
 
     subgraph Perception [The Eyes: Sentinels]
         direction LR
-        Gmail[Gmail] 
-        WhatsApp[WhatsApp]
-        LinkedIn[LinkedIn]
-        Files[File System]
+        Gmail[Gmail API] 
+        WhatsApp[WhatsApp Web]
+        LinkedIn[LinkedIn Browser]
+        FB[Facebook Mentions]
+        X[X/Twitter Mentions]
     end
 
-    subgraph Core [The Brain: HamzAI Core]
+    subgraph Core [The Brain: HamzAI Orchestrator]
         direction TB
         EB[Event Bus]
-        CE[Context Engine]
-        TP[Task Planner]
-        SA[Strategic Advisor]
+        RL[Ralph Wiggum Autonomous Loop]
+        MCP[MCP Standard Toolset]
+        BM[Briefing Manager]
     end
 
-    subgraph Vault [The Memory: AI Employee Vault]
+    subgraph Vault [The Hard Drive: AI Employee Vault]
         direction TB
-        Inbox[(Raw Inbox)]
-        NeedsAction{Needs Action}
-        Playbooks[Playbooks & Persona]
-        Memory[(Long-term Context)]
+        NeedsAction{Queue: Needs Action}
+        PendingDrafts[Store: Pending Approval]
+        ApprovedQueue[Trigger: Approved]
+        Archive[(Audit Log: Done)]
+        State[(System State & Sessions)]
     end
 
-    subgraph Action [The Hands: Native Execution]
+    subgraph External [External Operations]
         direction LR
-        Post[Content Post]
-        Reply[Draft Reply]
+        Odoo[Odoo 17 ERP]
+        Browsers[Headless Browser Farm]
     end
 
     %% Logical Flow
-    Perception ==>|Real-time Events| EB
-    EB -->|Store| Inbox
-    EB <-->|Index| CE
-    CE <--> Memory
-    TP --- CE
-    TP -->|Triage| NeedsAction
-    Playbooks -.->|Style Guides| TP
-    SA -->|Briefing| Playbooks
-    NeedsAction ==>|Human Approval| Action
+    Perception ==>|Ingests Events| NeedsAction
+    RL <==>|Reads Context| Vault
+    RL -->|Calls Tools| MCP
+    MCP -->|Drafts| PendingDrafts
+    PendingDrafts -->|Human Move| ApprovedQueue
+    ApprovedQueue ==>|Watcher Pickup| External
+    External -->|Completion| Archive
 
     %% Applying Classes
-    class Gmail,WhatsApp,LinkedIn,Files sentinel;
-    class EB,CE,TP,SA core;
-    class Inbox,NeedsAction,Playbooks,Memory vault;
-    class Post,Reply action;
+    class Gmail,WhatsApp,LinkedIn,FB,X sentinel;
+    class EB,RL,MCP,BM core;
+    class NeedsAction,PendingDrafts,ApprovedQueue,Archive,State vault;
+    class Odoo,Browsers external;
 ```
 
 ---
 
-## ✨ Unique Features
+## 🏆 Deep Feature Analysis: Why HamzAI?
 
-### 🧠 Semantic Context Engine
-Unlike basic bots, HamzAI remembers relationships. A WhatsApp ping from a client can be automatically linked to an ongoing Gmail project thread, providing superior planning intelligence.
-
-### 🎮 Unified Control
-Harness the power of your FTE with the `hamzai.py` interface.
-- `python hamzai.py pulse` - Check overall system health.
-- `python hamzai.py triage` - Force a scan of all sentinels.
-- `python hamzai.py login whatsapp` - Log in interactively and save session.
-- `python hamzai.py run whatsapp` - Run just the WhatsApp watcher once.
-
-### 📝 Human-Editable Playbooks
-Define HamzAI's personality without code. Edit `AI_Employee_Vault/Playbooks/LinkedIn_Tone.md` to immediately change how your digital employee represents you online.
-
-### 🛡️ Native HITL Safety
-HamzAI executes external actions only after receiving your approval. Once you move a draft to the `/Approved/` folder, the Engine executes it natively at high speed.
+| Feature Category | Capability | Technical Implementation |
+|---|---|---|
+| **Memory** | **Semantic Context Persistence** | Long-term memory stored in the Vault. The AI remembers cross-platform relationships (e.g., a WhatsApp message relating to a LinkedIn deal). |
+| **Execution** | **Native Browser Automation** | Uses Playwright to physically navigate dashboards, bypassing expensive or non-existent API limits. |
+| **Accounting** | **Odoo 17 Enterprise Sync** | Real-time financial data fetching and automated invoicing via JSON-RPC 2.0. |
+| **Reasoning** | **Ralph Wiggum Loop** | Multi-step task completion that can survive reboots via local checkpointing. |
+| **Safety** | **Folder-Based HITL** | Human-in-the-Loop governance. Execution only happens when a human moves a file to the `/Approved/` directory. |
 
 ---
 
-## 📂 Vault Organization
+## 📂 The Vault Anatomy (Detailed Map)
 
-| Folder | Function |
-| :--- | :--- |
-| `Needs_Action/` | Triage center for processing new items. |
-| `Pending_Approval/` | Drafts requiring user validation. |
-| `Approved/` | **Execution Center.** Move files here to "Send". |
-| `Done/` | Archive of all completed activities. |
-| `Briefings/` | Strategy reports (Daily/Weekly). |
-| `Config/` | System state and credentials. |
+The `AI_Employee_Vault/` is the single source of truth for the system.
+
+- **`Needs_Action/`**: The primary ingestion queue. Divided into `Business`, `Personal`, `Comms`, and `Strategic`.
+- **`Pending_Approval/`**: The AI's drafting room. Contains proposed social posts, emails, and Odoo invoices.
+- **`Approved/`**: **The Execution Trigger.** Watchers monitor these subfolders to take real-world action.
+- **`Done/`**: A permanent, platform-categorized archive of every action taken.
+- **`In_Progress/`**: Active session state for long-running autonomous tasks (Claude Code checkpoints).
+- **`Briefings/`**: Final strategic reports generated for the CEO.
+- **`Playbooks/`**: Human-written style guides and persona definitions.
+- **`Config/`**: Technical credentials, browser session cookies, and ID deduplication databases.
+- **`Logs/`**: Global system logs and platform-specific debug logs.
 
 ---
 
-*HamzAI: Your personal digital strategist.*
+## 🎮 Operational Interface
+
+HamzAI is controlled via two primary entry points:
+
+### 1. The Headless Engine (`orchestrator.py`)
+The "Always-On" process.
+```powershell
+# Standard Background Run
+python orchestrator.py --daemon
+
+# Scan Only (verify perception)
+python orchestrator.py --once
+
+# Safety First (Simulate actions)
+python orchestrator.py --daemon --dry-run
+```
+
+### 2. The Unified Control Hub (`hamzai.py`)
+The interactive CLI for management.
+```powershell
+# Check system heart rate
+python hamzai.py pulse
+
+# Manually trigger a platform re-scan
+python hamzai.py triage
+
+# Authenticate a new platform
+python hamzai.py login [facebook|whatsapp|linkedin|x]
+```
+
+---
+
+## 🛠️ Technical Stack & Dependencies
+
+- **Platform**: Windows / Linux / macOS (Container-ready)
+- **Language**: Python 3.13+ (Asynchronous Threading)
+- **Automation**: Playwright (Custom Chromium Profiles)
+- **ERP Layer**: Odoo 17 (Dockerized PostgreSQL stack)
+- **Intelligence**: Claude Code (Model Context Protocol Integration)
+- **Governance**: Markdown-based Audit Trail
+
+---
+
+## 🗺️ Documentation Index
+
+For granular details on specific components, please refer to our deep-dive guides:
+
+- **[GETTING_STARTED.md](DOCS/GETTING_STARTED.md)** — Hardware demands, Python setup, and API keys.
+- **[ARCHITECTURE.md](DOCS/ARCHITECTURE.md)** — Class mappings and developer workflow.
+- **[ODOO_SETUP.md](DOCS/ODOO_SETUP.md)** — Docker configuration and accounting sync.
+- **[WATCHERS_GUIDE.md](DOCS/WATCHERS_GUIDE.md)** — Detailed sensory logic for each Sentinel.
+- **[APPROVAL_WORKFLOW.md](DOCS/APPROVAL_WORKFLOW.md)** — Governance and the 5-phase action lifecycle.
+- **[MCP_SERVERS_GUIDE.md](DOCS/MCP_SERVERS_GUIDE.md)** — Tool schemas and JSON-RPC 2.0 standards.
+- **[CEO_BRIEFING_GUIDE.md](DOCS/CEO_BRIEFING_GUIDE.md)** — AI reasoning chain for business reporting.
+- **[HAMZAI_MANUAL.md](DOCS/HAMZAI_MANUAL.md)** — Plain-English guide for non-technical CEOs.
+- **[TROUBLESHOOTING_GUIDE.md](DOCS/TROUBLESHOOTING_GUIDE.md)** — Expert-level debugging and log analysis.
+- **[TESTING_GUIDE.md](DOCS/TESTING_GUIDE.md)** — Performance benchmarking and resilience tests.
+
+---
+
+*HamzAI: Your Digital Strategist, Scaling Your Business at Machine Speed.*

@@ -1,271 +1,179 @@
-# 🚀 Getting Started — Complete Setup & Usage Guide
+# 🚀 HamzAI: The Comprehensive Getting Started Guide
 
-## What Is HamzAI?
-
-HamzAI is a **Gold Tier Digital FTE** (Full-Time Equivalent) — an autonomous AI employee that:
-- Monitors your Gmail, WhatsApp, LinkedIn, Facebook, and X 24/7
-- Creates action files for anything that needs your attention
-- Drafts posts, emails, and replies — awaiting your approval before sending
-- Generates a **Monday Morning CEO Briefing** with real accounting data from Odoo
-- Runs completely from **one command** on your machine
+This guide provides the definitive, technical sequence for deploying the **HamzAI Gold Tier Digital FTE**. We move beyond basic installation into a production-ready infrastructure setup.
 
 ---
 
-## Part 1: Initial Setup (Do Once)
+## �️ Phase 1: Infrastructure & Prerequisites
 
-### Step 1 — Install Prerequisites
+Before initiating the set up, ensure your host environment meets the following granular specifications. This ensures the multi-threaded Orchestrator and multiple Playwright browser instances have sufficient headroom.
 
+### 💻 Hardware Specifications (Minimum)
+- **CPU**: 4 Cores (Recommended: 8+ for high-volume social sentiment analysis).
+- **RAM**: 8GB (Recommended: 16GB). Each active Playwright sentinel consumes ~300-500MB of RAM.
+- **Storage**: 10GB+ of high-speed SSD storage (Recommended: NVMe). This accommodates the Odoo PostgreSQL database volumes and the perpetual Vault audit logs.
+- **OS**: Windows (Pro/Enterprise for Docker Desktop), Linux (Ubuntu 22.04+), or macOS.
+
+### 🛠️ Software Prerequisites
+- **Python 3.13+**: [Download Python](https://www.python.org/downloads/). Ensure "Add Python to PATH" is checked during installation.
+- **Node.js 20+**: [Download Node.js](https://nodejs.org/). Required for specialized MCP server dependencies and Claude Code integration.
+- **Docker Desktop**: [Download Docker](https://www.docker.com/products/docker-desktop/). Mandatory for the Odoo 17 Enterprise-grade accounting layer.
+- **Git**: [Download Git](https://git-scm.com/). For repository management and updates.
+
+---
+
+## 🏗️ Phase 2: Repository & Dependency Setup
+
+Follow these steps exactly to initialize the project environment.
+
+### 1. Repository Initialization
 ```powershell
-# Python 3.13+
-python --version
+# Clone the master repository
+git clone [repository-url]
+cd Personal-AI-Employee-Digital-FTE
 
-# Node.js (for some MCP servers)
-node --version
+# Create a virtual environment (Recommended for stability)
+python -m venv venv
+.\venv\Scripts\activate
+```
 
-# Install Python dependencies
+### 2. Core Dependency Installation
+Our dependency stack includes `playwright` for automation, `google-api-python-client` for Gmail, and `threading` for coordinate orchestration.
+```powershell
+# Upgrade pip to the latest version
+python -m pip install --upgrade pip
+
+# Install the primary feature set
 pip install -r requirements.txt
+```
 
-# Install Playwright browsers (for WhatsApp, Facebook, X automation)
+### 3. Browser Engine Deployment
+HamzAI uses native Playwright engines. Unlike standard browsers, these are isolated binaries that bypass your personal Chrome/Firefox settings for maximum stability.
+```powershell
+# Install the Chromium engine exclusively for Sentinels
 playwright install chromium
 ```
 
-### Step 2 — Configure Your Environment
+---
 
-Copy the example environment file and fill it in:
+## �️ Phase 3: Platform Authentication (Sensory Setup)
 
+HamzAI requires "Eyes" to see your data. Follow these high-security setup paths.
+
+### 1. Gmail API (High-Security Integration)
+1. Visit the [Google Cloud Console](https://console.cloud.google.com/).
+2. Create a new project named `HamzAI-FTE`.
+3. Navigate to **APIs & Services** → **Library** → Search for **"Gmail API"** and click **Enable**.
+4. Go to **OAuth Consent Screen**: Select `External` → Provide a generic app name → Add your email → Skip Scopes → **Save**.
+5. Go to **Credentials** → **Create Credentials** → **OAuth Client ID**.
+   - **Application Type**: `Desktop App`.
+   - **Name**: `HamzAI Desktop Sentinel`.
+6. Download the JSON file, rename it to `gmail_credentials.json`, and place it in:
+   `AI_Employee_Vault/Config/gmail_credentials.json`
+
+### 2. Social Media & Messengers (Persistent Session Capture)
+HamzAI uses "Storage State" captures. This allows the AI to log in once and remember the cookies, tokens, and local storage values for months, bypassing 2FA on every run.
 ```powershell
-copy .env.example .env
+# Run these commands one by one
+python hamzai.py login whatsapp
+python hamzai.py login facebook
+python hamzai.py login linkedin
+python hamzai.py login x
+```
+**The Workflow**: 
+- A browser windows will open.
+- Log in manually as you normally would.
+- Perform any 2FA (SMS/Authenticator) required.
+- Once the feed loads, return to the terminal and **Press Enter**.
+- HamzAI will dump the session to `AI_Employee_Vault/Config/state_[platform].json`.
+
+---
+
+## 🐳 Phase 4: Odoo Accounting Infrastructure
+
+The Gold Tier uses Odoo 17 for financial intelligence.
+
+### 1. Launch the Stack
+```powershell
+# Start the Odoo and PostgreSQL containers in detached mode
+docker-compose up -d
 ```
 
-Then open `.env` and fill in your credentials:
+### 2. Database Initialization
+1. Visit `http://localhost:8069`.
+2. Master Password: (Generated by Odoo — **SAVE THIS**).
+3. Database Name: `hamzai_odoo`.
+4. Email: `admin@hamzai.com`.
+5. Password: [Set a strong password].
+6. Click **Create Database**.
+
+### 3. Module Activation
+Log in as admin, go to **Apps**, and Install the **Invoicing** module. This creates the structures the AI needs to track revenue.
+
+---
+
+## ⚙️ Phase 5: Environment Configuration (.env)
+
+Open the `.env` file in your root directory and fill in the technical variables:
 
 ```env
-# ── Required ──────────────────────────────
+# --- System Tier ---
 HAMZ_TIER=gold
-DRY_RUN=true              # Keep true until you're ready to go live
+DRY_RUN=true              # CRITICAL: Keep TRUE until your first successful manual verification
 
-# ── Gmail ─────────────────────────────────
-GMAIL_CREDENTIALS_PATH=./AI_Employee_Vault/Config/gmail_credentials.json
-GMAIL_TOKEN_PATH=./AI_Employee_Vault/Config/gmail_token.pickle
-
-# ── Facebook ──────────────────────────────
-FACEBOOK_USERNAME=your_facebook_email
-FACEBOOK_PASSWORD=your_facebook_password
-
-# ── X (Twitter) ───────────────────────────
-X_USERNAME=your_x_username
-X_PASSWORD=your_x_password
-
-# ── Odoo (Accounting) ─────────────────────
+# --- Odoo Integration ---
 ODOO_URL=http://localhost:8069
 ODOO_DB=hamzai_odoo
 ODOO_USERNAME=admin@hamzai.com
-ODOO_PASSWORD=your_odoo_admin_password
+ODOO_PASSWORD=your_odoo_password
+
+# --- Core Paths ---
+VAULT_PATH=./AI_Employee_Vault
+LOG_LEVEL=INFO
 ```
-
-### Step 3 — Set Up Gmail Credentials
-
-1. Go to [Google Cloud Console](https://console.cloud.google.com/)
-2. Create a project → Enable **Gmail API**
-3. Create **OAuth 2.0 credentials** (Desktop App type)
-4. Download `credentials.json`
-5. Rename it to `gmail_credentials.json` and place it at:
-   ```
-   AI_Employee_Vault/Config/gmail_credentials.json
-   ```
-6. On first run, a browser will open for you to authorize — this creates `gmail_token.pickle`
-
-### Step 4 — Start Odoo (Accounting System)
-
-```powershell
-# Start Odoo + PostgreSQL via Docker
-docker-compose up -d
-
-# Check both containers are running
-docker-compose ps
-```
-
-Then open **http://localhost:8069** and create your database.
-See [ODOO_SETUP.md](ODOO_SETUP.md) for the detailed walkthrough.
 
 ---
 
-## Part 2: Running the AI Employee
+## 🏃 Phase 6: Operational Launch
 
-### The Only Command You Need
-
+### 1. The Verification Run (The "Once" Mode)
+Before letting the AI run forever, verify that it can "see" and "think" correctly.
 ```powershell
-# Production — runs forever, monitoring all platforms
-python orchestrator.py --daemon
-```
-
-That's it. This single command starts **all 6 watchers** simultaneously:
-
-| Watcher | Monitors | Interval |
-|---------|----------|----------|
-| GmailWatcher | Unread important emails | 2 min |
-| WhatsAppWatcher | Urgent WhatsApp messages | 30 sec |
-| LinkedInWatcher | LinkedIn notifications | 5 min |
-| FacebookWatcher | Facebook mentions | 1 min |
-| XWatcher | X (Twitter) mentions | 1 min |
-| FileWatcher | Files dropped in `/Drop/` folder | 10 sec |
-
-### Other Commands
-
-```powershell
-# Test run — scans once and exits (great for verifying setup)
 python orchestrator.py --once
-
-# Simulate only — nothing will actually post/send
-python orchestrator.py --daemon --dry-run
 ```
+**Check results**:
+- Open `AI_Employee_Vault/Logs/hamz_orchestrator.log`.
+- Verify you see messages like: `[SENTINEL_WHATSAPP] - 0 new items found.`
 
----
-
-## Part 3: Day-to-Day Usage
-
-### Watching for New Items
-
-When a watcher detects something new (email, mention, message), it creates a file:
-
-```
-AI_Employee_Vault/Needs_Action/
-├── Comms/
-│   └── EMAIL_1234abcd.md          ← New email needing reply
-├── Business/
-│   ├── FACEBOOK_20260228_abc.md   ← Facebook mention needing response
-│   └── X_20260228_def.md          ← X mention needing response
-```
-
-Open these files in **Obsidian** (or any editor) to see what action is needed.
-
-### Approving an AI Draft
-
-When the AI drafts a post or reply, it **never sends it automatically**. It creates an approval file:
-
-```
-AI_Employee_Vault/Pending_Approval/
-├── Facebook/
-│   └── FACEBOOK_post_20260228_abc.md   ← Draft post waiting for you
-├── X/
-│   └── X_post_20260228_def.md
-└── Accounting/
-    └── ACCOUNTING_create_invoice_xyz.md
-```
-
-**To Approve:** Move the file to the matching `Approved/` folder:
-```text
-Pending_Approval/Facebook/FACEBOOK_post_20260228_abc.md
-         ↓  (move it)
-Approved/Facebook/FACEBOOK_post_20260228_abc.md
-```
-
-**⚡ Native Auto-Execution**
-The exact moment the matching **Watcher** runs its next polling cycle (e.g. `FacebookWatcher`), it will discover the approved file. 
-Because execution is now **native**, the watcher will physically execute the action (launching Chrome, typing your post, and clicking send via Playwright, or firing off the Gmail API) without needing to wake up an LLM or use an MCP tool. 
-
-Once executed, the file is automatically moved to the `/Done/` folder.
-
-**To Reject:** Simply delete the file. The orchestrator will ignore it.
-
-### Reading the CEO Briefing (Every Monday)
-
-Every Sunday at 11 PM, the AI generates your **Monday Morning CEO Briefing**:
-
-```
-AI_Employee_Vault/Briefings/
-└── 2026-02-28_Monday_CEO_Briefing.md
-```
-
-Open it in Obsidian to see:
-- Revenue vs. targets
-- Completed tasks this week
-- Pending items / bottlenecks
-- Social media engagement
-- Proactive suggestions
-
-### Manually Triggering a CEO Briefing
-
+### 2. The Perpetual Loop (Daemon Mode)
+Once verification is complete, start your FTE for full-time work.
 ```powershell
-python -c "
-from Core.briefing_manager import BriefingManager
-from Core.config import Config
-bm = BriefingManager(Config.VAULT_PATH)
-bm.generate_weekly_report()
-print('Briefing task created!')
-"
-```
-
----
-
-## Part 4: Vault Folder Reference
-
-```
-AI_Employee_Vault/
-├── Needs_Action/          ← AI puts new items here for your awareness
-│   ├── Comms/             ← Emails, WhatsApp messages
-│   └── Business/          ← Social media mentions, LinkedIn activity
-│   └── Plans/             ← AI task files for the Ralph Loop
-├── Pending_Approval/      ← AI drafts waiting for your approval
-│   ├── Facebook/
-│   ├── LinkedIn/
-│   ├── X/
-│   └── Accounting/
-├── Approved/              ← Move files here to approve an action
-│   ├── Facebook/
-│   ├── LinkedIn/
-│   ├── X/
-│   └── Accounting/
-├── Done/                  ← Completed tasks are archived here
-├── Briefings/             ← CEO Briefings generated weekly
-├── Logs/                  ← Full audit log of every action
-├── Config/                ← Watcher state files and credentials
-├── Templates/             ← Briefing and document templates
-├── Business_Goals.md      ← Your revenue targets and KPIs (edit this!)
-├── Company_Handbook.md    ← Rules of Engagement for the AI
-└── Dashboard.md           ← Live dashboard (auto-updated every 15 min)
-```
-
----
-
-## Part 5: Going Live (Switching Off Dry Run)
-
-When you've verified everything works:
-
-1. Open `.env`
-2. Change `DRY_RUN=true` → `DRY_RUN=false`
-3. Restart the orchestrator:
-
-```powershell
-# Stop current run with Ctrl+C, then:
 python orchestrator.py --daemon
 ```
 
-> ⚠️ **Important:** With `DRY_RUN=false`, the Watchers will actually physically take control of your browser to post to Facebook, X, LinkedIn, and send emails out from your account natively the second you approve a file. Only enable this when you're confident everything is configured correctly.
-
 ---
 
-## Part 6: Emergency Stop
+## 🛡️ Phase 7: Verification & Safety Workflow
 
-To immediately halt all activity:
+### 1. The 24-Hour Trial
+Keep `DRY_RUN=true` for 24 hours. Monitor the `AI_Employee_Vault/Pending_Approval/` folder. Read the drafts the AI creates.
 
+### 2. Going Live
+If the drafts look perfect:
+1. Stop the orchestrator (`Ctrl+C`).
+2. Set `DRY_RUN=false` in `.env`.
+3. Restart `python orchestrator.py --daemon`.
+
+### 3. Emergency Kill-Switch
+If the system behaves unexpectedly, trigger the hardware-level stop:
 ```powershell
-# Create the emergency stop signal
 echo "" > AI_Employee_Vault/Config/EMERGENCY_STOP
 ```
-
-All watchers check for this file every cycle and shut down cleanly. Delete the file to restart.
+The orchestrator monitors this file and will terminate all platform threads within 30 seconds.
 
 ---
 
-## More Help
-
-| Guide | What It Covers |
-|-------|----------------|
-| [ARCHITECTURE.md](ARCHITECTURE.md) | Full system diagram and how components connect |
-| [ODOO_SETUP.md](ODOO_SETUP.md) | Docker-based Odoo accounting setup |
-| [WATCHERS_GUIDE.md](WATCHERS_GUIDE.md) | How each watcher works and how to configure it |
-| [MCP_SERVERS_GUIDE.md](MCP_SERVERS_GUIDE.md) | All available AI tools and actions |
-| [APPROVAL_WORKFLOW.md](APPROVAL_WORKFLOW.md) | Full approval/rejection process |
-| [CEO_BRIEFING_GUIDE.md](CEO_BRIEFING_GUIDE.md) | How the weekly briefing is generated |
-| [TESTING_GUIDE.md](TESTING_GUIDE.md) | Commands to verify every feature works |
+## 🗺️ Next Steps
+- **[ARCHITECTURE.md](ARCHITECTURE.md)** — Understand the internal class logic.
+- **[WATCHERS_GUIDE.md](WATCHERS_GUIDE.md)** — Fine-tune your polling intervals.
+- **[APPROVAL_WORKFLOW.md](APPROVAL_WORKFLOW.md)** — Master the Human-in-the-Loop governance.

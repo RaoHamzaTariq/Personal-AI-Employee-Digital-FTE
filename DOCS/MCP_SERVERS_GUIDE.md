@@ -1,103 +1,115 @@
-# 🔌 MCP Servers Guide
+# 🔌 MCP Servers: Technical Specification & Protocol Guide
 
-## What Are MCP Servers?
-
-MCP (Model Context Protocol) servers are your AI employee's **hands**. While watchers observe and reason, MCP servers actually *do things*: posting on LinkedIn, sending emails, creating Odoo invoices, or replying on X.
-
-Each MCP server is a Python process that listens on standard I/O for JSON tool calls from the Claude Code agent and returns structured JSON responses.
+The **Model Context Protocol (MCP)** is the communication standard that allows the HamzAI AI (The Brain) to interact with external services (The Hands). This guide provides a deep-dive into the technical implementation, JSON-RPC schemas, and safety architectures of every active server in the Gold Tier system.
 
 ---
 
-## Active MCP Servers
+## 🛰️ The Communication Protocol (JSON-RPC 2.0)
 
-| Server | Directory | Capabilities |
-|---|---|---|
-| **LinkedIn MCP** | `mcp-servers/linkedin-mcp/` | Draft post, schedule post, reply, analytics |
-| **Facebook MCP** | `mcp-servers/facebook-mcp/` | Draft post, schedule post, engagement summary |
-| **X MCP** | `mcp-servers/x-mcp/` | Draft tweet, schedule tweet, engagement summary |
-| **Email MCP** | `mcp-servers/email-mcp/` | Send email, draft email, search inbox |
-| **Odoo MCP** | `mcp-servers/odoo-mcp/` | Create invoice, record payment, create expense, financial report |
+HamzAI MCP servers operate as secondary Python processes that communicate with the main Orchestrator over **Standard Input (stdin)** and **Standard Output (stdout)**.
 
----
+### 1. The Execution Lifecycle
+1. **Request**: The AI agent sends a JSON request to the server's `stdin`.
+2. **Parsing**: The server validates the request against the JSON-RPC 2.0 specification.
+3. **Execution**: The server performs the logic (e.g., querying Odoo or writing a Vault file).
+4. **Response**: The server returns a JSON object to the orchestrator's `stdout`.
 
-## Tool-by-Tool Reference
-
-### LinkedIn MCP
-| Tool | What It Does | Approval Required? |
-|---|---|---|
-| `draft_linkedin_post` | Creates a post draft in `/Pending_Approval/LinkedIn/` | Creates approval file |
-| `schedule_linkedin_post` | Publishes approved post via Playwright | ✅ Yes (Human moves file to `/Approved/`) |
-
-### Facebook MCP
-| Tool | What It Does | Approval Required? |
-|---|---|---|
-| `draft_facebook_post` | Creates a post draft in `/Pending_Approval/Facebook/` | Creates approval file |
-| `schedule_facebook_post` | Publishes approved post via Playwright (Chromium) | ✅ Yes |
-| `generate_facebook_summary` | Summarizes recent Facebook engagement | ❌ No |
-
-### X MCP
-| Tool | What It Does | Approval Required? |
-|---|---|---|
-| `draft_x_post` | Creates a tweet draft in `/Pending_Approval/X/` | Creates approval file |
-| `schedule_x_post` | Posts approved tweet via Playwright (Chromium) | ✅ Yes |
-| `generate_x_summary` | Summarizes recent X engagement | ❌ No |
-
-### Email MCP
-| Tool | What It Does | Approval Required? |
-|---|---|---|
-| `send_email` | Sends email via Gmail API | ✅ Yes (new contacts) |
-| `draft_email` | Creates draft in Gmail | ❌ No |
-
-### Odoo MCP
-| Tool | What It Does | Approval Required? |
-|---|---|---|
-| `create_invoice` | Creates a draft invoice in Odoo | Creates approval file |
-| `record_payment` | Records payment against invoice | ✅ Yes (high risk) |
-| `create_expense` | Submits business expense | ✅ Yes |
-| `get_financial_report` | Fetches revenue/expenses summary | ❌ No |
-
----
-
-## Running an MCP Server Directly (for Testing)
-
-Each MCP server can be tested independently:
-
-```bash
-# Start the X MCP and send it a raw tool call
-cd mcp-servers/x-mcp
-python server.py
-```
-
-Then type this JSON in stdin (press Enter):
+### 2. Request Schema Example (Tool Call)
 ```json
-{"method": "get_capabilities"}
+{
+  "jsonrpc": "2.0",
+  "method": "tools/call",
+  "params": {
+    "name": "draft_linkedin_post",
+    "arguments": {
+      "content": "Professional update regarding my FTE...",
+      "metadata": {"source": "ceo_briefing"}
+    }
+  },
+  "id": "req_12345"
+}
 ```
-
-You should receive a JSON response listing all available tools.
 
 ---
 
-## How the HITL (Human-in-the-Loop) Pattern Works
+## 🛠️ Exhaustive Tool Specification
 
-1. **Agent drafts:** The AI uses an MCP tool (e.g., `draft_x_post`) to create a file in `/Pending_Approval/`.
-2. **Human approves:** You review the draft and move it to `/Approved/`.
-3. **Watcher executes:** The platform Watcher (which is always running) sees the file in `/Approved/`, grabs its contents, and executes the action natively (using its existing Playwright browser or API session).
-4. **Cleanup:** The Watcher moves the file to `/Done/` automatically.
+Each MCP server provides a unique "Capability Set". Below are the granular schemas for every active tool.
 
-> **Note:** Executing via the Watcher is much faster and more reliable than calling an MCP tool manually, as the Watcher already has the necessary browser sessions open and authenticated.
+### 1. Odoo ERP Server (`mcp-servers/odoo-mcp/`)
+Logic: Communicates over XML-RPC 2.0 to the Docker-based Odoo 17 instance.
 
-See `DOCS/APPROVAL_WORKFLOW.md` for the full approval process.
+| Tool Name | Arguments | Output |
+| :--- | :--- | :--- |
+| `get_financial_report` | `report_type` (profit_loss/balance_sheet), `days` (int) | Markdown summary of Revenue/Expenses. |
+| `search_partners` | `query` (name/email) | Array of JSON objects from `res.partner`. |
+| `create_odoo_invoice` | `partner_id` (int), `amount` (float), `description` (str) | ID of the created Draft Invoice. |
+
+### 2. LinkedIn Strategic Server (`mcp-servers/linkedin-mcp/`)
+Logic: Operates at Level 2 (Drafting only). Does NOT send directly.
+
+| Tool Name | Arguments | Output |
+| :--- | :--- | :--- |
+| `draft_linkedin_post` | `content` (str), `media_paths` (list, optional) | Success message + Absolute Path to the MD draft. |
+| `get_post_analytics` | `post_url` (str) | Structured engagement stats (Likes, Shares, Comments). |
+
+### 3. Email Engine Server (`mcp-servers/email-mcp/`)
+Logic: Interfaces with the Google API Client.
+
+| Tool Name | Arguments | Output |
+| :--- | :--- | :--- |
+| `search_emails` | `query` (str), `max_results` (int) | Snippets of matching emails + Thread IDs. |
+| `draft_gmail_reply` | `thread_id` (str), `body` (str) | Success confirmation message. |
+
+### 4. Social Pulse Servers (Facebook & X)
+Logic: Aggregates mentions and sentiment.
+
+| Tool Name | Arguments | Output |
+| :--- | :--- | :--- |
+| `generate_social_summary`| `platform` (fb/x), `hours` (int) | Bulleted list of mentions and calculated sentiment score. |
+| `draft_social_reply` | `mention_id` (str), `reply_text` (str) | Path to the metadata file in `Pending_Approval`. |
 
 ---
 
-## Safety Manifests
+## 🛡️ The Safety Manifest Architecture
 
-Each MCP server has a `SAFETY_MANIFEST.json` file that documents:
-- Risk level of each tool (low / medium / high)
-- Whether approval is required
-- Rate limits (posts per day, etc.)
+Every MCP server includes a `SAFETY_MANIFEST.json` file. This is a technical boundary that the AI cannot modify. It defines the "Permissions" for each tool call.
 
-```bash
-# View the X MCP safety manifest
-cat mcp-servers/x-mcp/SAFETY_MANIFEST.json
+### Safety Metadata Fields:
+- **`risk_level`**: (LOW / MEDIUM / HIGH).
+- **`requires_approval`**: (true / false).
+- **`idempotent`**: (true / false). Identifies tools that can be called multiple times without side effects.
+- **`timeout_ms`**: Maximum execution time before the orchestrator kills the request.
+
+---
+
+## 🧬 Inter-Process Communication (Dev-Level)
+
+The MCP server logic is built on the `mcp.server` Python library. 
+
+### Server Initialization Loop:
+1. **`server = Server("odoo-mcp")`**: Instantiates the protocol.
+2. **`@server.tool()`**: A decorator that registers a Python function as a tool.
+3. **`@server.list_tools()`**: Exposes the manifest to the Claude agent so it knows what it "can" do.
+4. **`server.run()`**: Starts the infinite loop listening on `sys.stdin`.
+
+---
+
+## 🧪 Advanced Debugging & Testing
+
+### 1. CLI Handshake Test
+To verify an MCP server is functional without running the full HamzAI system:
+```powershell
+cd mcp-servers/odoo-mcp
+python server.py
+# Paste this valid JSON into the terminal:
+{"jsonrpc": "2.0", "method": "initialize", "params": {}, "id": 1}
 ```
+**Success Response**: A JSON object containing the server info and capabilities.
+
+### 2. Log Analysis
+Check the specific MCP log for tool-call failures:
+- `AI_Employee_Vault/Logs/mcp_odoo.log`
+- `AI_Employee_Vault/Logs/mcp_linkedin.log`
+
+Common Error: `[ERROR] - Broken Pipe`. This usually means the Python process crashed due to a missing dependency in the server's local `requirements.txt`.

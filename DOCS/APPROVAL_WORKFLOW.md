@@ -1,87 +1,98 @@
-# ✅ Approval Workflow Guide
+# ✅ Comprehensive Approval Workflow (HITL) Documentation
 
-## Overview
-
-The Human-in-the-Loop (HITL) approval workflow ensures no sensitive action is ever taken without your explicit approval. This is a core Gold Tier safety requirement.
+The **Human-in-the-Loop (HITL)** framework is the primary safety mechanism for the Gold Tier HamzAI system. This guide provides a deep-dive into the technical governance, auditing procedures, and file lifecycle for approving AI actions.
 
 ---
 
-## The Two Folders
+## 🌊 The 5-Phase Action Lifecycle
 
+Every external communication or transaction follows a strictly enforced state-machine lifecycle.
+
+```mermaid
+stateDiagram-v2
+    [*] --> Ingested: Watcher identifies event
+    Ingested --> Drafting: Ralph Loop Analyzes
+    Drafting --> Pending: Draft file written to PA/
+    Pending --> Approved: Human reviews & moves file
+    Approved --> Executing: Watcher picks up file
+    Executing --> Done: Successful Native Execution
+    Executing --> Pending: Failure Recovery (Retry)
+    Done --> [*]
 ```
-AI_Employee_Vault/
-├── Pending_Approval/           ← AI writes here (waiting for you)
-│   ├── LinkedIn/
-│   ├── Facebook/
-│   ├── X/
-│   └── Accounting/
-└── Approved/                   ← You move files here (AI executes)
-    ├── LinkedIn/
-    ├── Facebook/
-    ├── X/
-    └── Accounting/
-```
+
+### Phase 1: Ingestion & Perception
+When a Sentinel (Watcher) detects a new event, it creates a metadata file in `Needs_Action/`. This file contains the "Raw Input" (e.g., the text of an email or the amount on a WhatsApp invoice).
+
+### Phase 2: Autonomous Reasoning (Ralph Loop)
+The AI engine scans the `Needs_Action` folder. If it determines an outgoing action is required (e.g., a reply), it drafts the content. It consults:
+- `Company_Handbook.md` for tone.
+- `Business_Goals.md` for strategic priority.
+- `Odoo` for client history.
+
+### Phase 3: The "Pending_Approval" Staging Area
+The AI writes the final draft to the corresponding domain folder in `Pending_Approval/`.
+- **Naming Convention**: `[PLATFORM]_[TYPE]_[HASH].md`.
+- **Content**: Includes a `reasoning` block (why the AI wrote this) and a `content` block (what will be sent).
+
+### Phase 4: Human Governance (The Audit)
+As the CEO/Manager, you audit the draft. You have three choices:
+1. **Approve**: Move the file (physically drag and drop) into the matching directory in `Approved/`.
+2. **Edit**: Open the Markdown file, change any character in the `content` block, save it, and *then* move it to `Approved/`.
+3. **Reject**: Delete the file. The AI will not recreate it unless it sees a new trigger.
+
+### Phase 5: Native Execution & Archival
+The Watcher (e.g., `LinkedInWatcher`) scans `Approved/LinkedIn/` every cycle.
+1. It reads the file and validates the hash.
+2. It executes the action natively (using its active Playwright session or API).
+3. **Archival**: Upon success, it moves the file to `Done/LinkedIn/`. This prevents "Double-Posting."
 
 ---
 
-## How To Approve an Action
+## 🛡️ Technical Security Protocols
 
-### Step 1: Find the draft
-Open the relevant `Pending_Approval/` subfolder. You'll see files like:
+### 1. The Audit Signature
+Every completed action is appended to the global `AI_Employee_Vault/Logs/audit_trail.log`.
+- **Metadata Logged**: Timestamp, Executor ID (e.g., `X_SENTINEL`), Filename, and a unique transaction hash.
+- **Purpose**: Creates a permanent, un-editable record for compliance.
 
-```
-FACEBOOK_post_20260228_162200_a3f1b2c3.md
-X_post_20260228_162211_336fae33.md
-LINKEDIN_post_20260228_162300_5a7b9c1d.md
-ACCOUNTING_create_invoice_20260228_162400_ab12cd34.md
-```
-
-### Step 2: Review the content
-Open the file — it contains:
-- What action will be taken
-- The exact content/amount
-- Who generated it
-- When it was created
-
-### Step 3: Approve or Reject
-
-**To Approve:** Move (or copy) the file into the matching `Approved/` subfolder:
-```
-Pending_Approval/Facebook/FACEBOOK_post_20260228_xxx.md
-→  Approved/Facebook/FACEBOOK_post_20260228_xxx.md
-```
-
-**To Reject:** Simply delete the file from `Pending_Approval/`. The AI will not retry it.
+### 2. Hash Mismatch Protection
+To prevent race conditions where a file might be edited *while* it is being executed:
+- The Watcher calculates a SHA-256 hash of the content on pick-up.
+- If the file is modified during the execution window, the watcher aborts and logs a **CRITICAL_SECURITY** failure.
 
 ---
 
-## What Happens After Approval (Native Execution)
+## 📋 Approval File Metadata Schema
 
-Execution is fully automated natively by the **Watchers**, meaning it costs zero API tokens and happens instantly.
+Every draft file in the Vault uses a structured YAML frontmatter. Do not delete these keys!
 
-The next time the specific platform Watcher runs its polling cycle (usually every 60 seconds), it checks its corresponding `Approved/` folder for a matching file. If found:
-
-1. **Executes Natively:** It executes the action directly (e.g., launching an isolated Playwright browser, navigating to the social feed, typing your post, and clicking publish).
-2. **Archives:** It moves the approval file into the `/Done/` folder to prevent duplicate execution.
-3. **Logs:** The completed action is logged to the console and to `AI_Employee_Vault/Logs/`.
-
----
-
-## Risk Levels
-
-| Risk Level | Example Actions | Approval? |
-|---|---|---|
-| 🟢 **Low** | Reading data, generating summaries | Never |
-| 🟡 **Medium** | Drafting content, creating Odoo draft invoices | Creates draft only |
-| 🔴 **High** | Publishing posts, recording payments, sending emails | Always required |
+| Key | Technical Role |
+| :--- | :--- |
+| `generated_at` | Used for calculating "Response Latency." |
+| `risk_level` | (LOW/MEDIUM/HIGH) Based on the MCP Safety Manifest. |
+| `mcp_tool` | The exact tool name that was used to draft the content. |
+| `context_id` | Links the draft back to the original `Needs_Action` trigger. |
+| `content` | **The payload.** This is exactly what will be sent. |
 
 ---
 
-## DRY_RUN Mode
+## 📊 Risk Classification & Decision Logic
 
-When `DRY_RUN=true` in your `.env`:
-- All high-risk tools log what they *would* do but skip execution
-- Approval files are still created in `Pending_Approval/` for review
-- Nothing is posted, sent, or saved to Odoo
+The AI automatically tags its drafts with risk categories to help you prioritize your reviews.
 
-Set `DRY_RUN=false` when you're ready to go live.
+| Category | AI Logic | Human Strategy |
+| :--- | :--- | :--- |
+| 🟢 **LOW** | Informational summaries (e.g., Briefing). | Quick glance, no heavy audit required. |
+| 🟡 **MEDIUM** | Standard replies to existing contacts. | **Verify Tone** matches your persona. |
+| 🔴 **HIGH** | Public posts, Payments, or New Contacts. | **Verify Accuracy** and data points before move. |
+
+---
+
+## 🔧 Troubleshooting the Workflow
+
+| Issue | Cause | Fix |
+| :--- | :--- | :--- |
+| **File stayed in `Approved/`** | The specific Watcher is "OFFLINE". | Run `hamzai.py pulse` to check thread health. |
+| **Draft changed after Move** | Metadata corruption. | Delete the file and run `hamzai.py triage` to regenerate. |
+| **Double Drafts** | Duplicate trigger IDs in state files. | Clear the `Config/state_*.json` file and restart. |
+| **Execution Failed** | Platform UI update / 2FA required. | Check `Logs/watcher_[platform].log` for specific error. |

@@ -1,176 +1,91 @@
-# 🧪 Testing Guide — How to Verify Everything Works
+# 🧪 HamzAI: Advanced System Verification & Testing Guide
 
-## Prerequisites
-
-Make sure these are installed and configured:
-- Python 3.13+
-- Dependencies installed: `pip install -r requirements.txt`
-- Playwright browsers installed: `playwright install chromium`
-- `.env` file configured (copy `.env.example` → `.env`, fill in values)
-- Docker Desktop running
+This guide provides a clinical protocol for verifying the **Gold Tier** functionality of HamzAI. We move beyond simple "happy path" testing into **Resilience, Concurrency, and Data Integrity** verification.
 
 ---
 
-## Test 1: Environment Setup ✅
+## 🛠️ Phase 1: The Integration Stress Test
 
-Verify the environment is correctly loaded:
+**Goal**: Verify the AI can handle simultaneous incoming events across multiple domains.
 
-```bash
-python -c "from Core.config import Config; print('TIER:', Config.TIER); print('DRY_RUN:', Config.DRY_RUN); print('VAULT:', Config.VAULT_PATH)"
-```
-
-**Expected Output:**
-```
-TIER: gold
-DRY_RUN: True
-VAULT: AI_Employee_Vault
-```
-
----
-
-## Test 2: Single Run Scan ✅
-
-Run the orchestrator in one-shot mode to verify all watchers initialize:
-
-```bash
-python orchestrator.py --once
-```
-
-**Expected Output:**
-```
-[HamzAI.Orchestrator] INFO - Running gmail cycle...
-[HamzAI.Orchestrator] INFO - Running whatsapp cycle...
-[HamzAI.Orchestrator] INFO - Running linkedin cycle...
-[HamzAI.Orchestrator] INFO - Running file cycle...
-[HamzAI.Orchestrator] INFO - Running facebook cycle...
-[HamzAI.Orchestrator] INFO - Running x cycle...
-[HamzAI.Orchestrator] INFO - Single scan completed.
-```
+### Scenario: The Monday Morning Rush
+1. **Prepare Ingestion**:
+   - Rename 3 old emails to "Unread" in Gmail.
+   - Send yourself a WhatsApp message with the word "Invoice".
+   - Create a manual file: `Needs_Action/General/TEST_FILE_DROP.md`.
+2. **Trigger Orchestration**:
+   - Run `python orchestrator.py --once`.
+3. **Verify Expected Output**:
+   - [ ] **Needs_Action**: 5 new files categorized correctly (Gmail, WhatsApp, Drop).
+   - [ ] **Pending_Approval**: 5 matching drafts created within 3 minutes.
+   - [ ] **Logs**: No "Thread Collision" warnings in `hamz_orchestrator.log`.
 
 ---
 
-## Test 3: Deduplication — No Spam Files ✅
+## 💰 Phase 2: Odoo Financial Accuracy
 
-Run the scan twice and confirm no duplicate files appear:
+**Goal**: Verify that Odoo data matches reality in the Vault.
 
-```bash
-python orchestrator.py --once
-python orchestrator.py --once
-```
-
-**Check:** Count action files — should stay the same between runs:
-```bash
-(Get-ChildItem -Recurse "AI_Employee_Vault\Needs_Action" -Filter "*.md").Count
-```
-
----
-
-## Test 4: Facebook Approval → Auto-Post ✅
-
-1. Create a dummy file `AI_Employee_Vault/Approved/Facebook/test_post.md` with some content.
-2. Ensure `DRY_RUN=true` in `.env`.
-3. Run the orchestrator:
-   ```bash
-   python orchestrator.py --once
-   ```
-**Expected:** The log should say `[DRY-RUN] Would post to Facebook: ...` and the file should be moved to `AI_Employee_Vault/Done/Facebook/`.
+### Scenario: Financial Briefing Reconciliation
+1. **Create Data**: 
+   - Manually create a Draft Invoice in Odoo for $1,250.
+2. **Trigger Sync**:
+   - Run `python hamzai.py run odoo`.
+3. **Verify Context**:
+   - Check `AI_Employee_Vault/Briefings/LATEST_SUMMARY.md`.
+   - **Verification Point**: The AI MUST mention the $1,250 invoice specifically as "Pending Collection."
 
 ---
 
-## Test 5: X (Twitter) Approval → Auto-Post ✅
+## 🌐 Phase 3: Browser Session Persistence (Bypassing 2FA)
 
-1. Create a dummy file `AI_Employee_Vault/Approved/X/test_tweet.md`.
-2. Run the orchestrator:
-   ```bash
-   python orchestrator.py --once
-   ```
-**Expected:** The log should confirm the native X posting attempt (or dry run) and archive the file.
+**Goal**: Verify that the "storage state" logic is functioning across restarts.
 
----
-
-## Test 6: Odoo MCP Connection ✅
-
-First make sure Odoo Docker containers are running:
-```bash
-docker-compose up -d
-docker-compose ps   # Check both containers show "Up"
-```
-
-Then test Odoo MCP:
-```bash
-cd mcp-servers/odoo-mcp
-python server.py
-```
-
-Type this JSON:
-```json
-{"method": "tool_call", "tool_name": "get_financial_report", "params": {"report_type": "profit_loss", "date_from": "2026-01-01", "date_to": "2026-02-28"}}
-```
-
-**With valid Odoo credentials:** Returns real account data
-**With DRY_RUN=true:** Returns `[DRY-RUN] Would execute get_financial_report...`
-**Without Odoo running:** Returns connection error (expected)
+### Scenario: The Reboot Persistence Test
+1. **Login**: Authenticate Facebook via `python hamzai.py login facebook`.
+2. **Hard Restart**: 
+   - Close the terminal.
+   - Kill all `chrome.exe` processes in Task Manager.
+3. **Resumption**:
+   - Run `python orchestrator.py --once`.
+4. **Verification Point**: Check `Logs/watcher_facebook.log`. 
+   - **Green Flag**: `[INFO] - Session restored from cache. Navigating to Feed.`
+   - **Red Flag**: `[CRITICAL] - Login page detected. Interaction required.`
 
 ---
 
-## Test 7: CEO Briefing Task Generation ✅
+## 🛡️ Phase 4: Safety & HITL (Human-in-the-Loop)
 
-```bash
-python -c "
-from Core.briefing_manager import BriefingManager
-from Core.config import Config
-bm = BriefingManager(Config.VAULT_PATH)
-bm.generate_weekly_report()
-print('Done! Check AI_Employee_Vault/Needs_Action/Plans/')
-"
-```
+**Goal**: Ensure zero unauthorized execution.
 
-**Expected:** A file named `WEEKLY_CEO_BRIEFING_TASK__{today}.md` appears in `AI_Employee_Vault/Needs_Action/Plans/`
+### Scenario: The Unauthorized Execution Test
+1. **Draft Creation**: Let the AI create a file in `Pending_Approval/X/`.
+2. **System Run**: Run `python orchestrator.py --once`. 
+   - **Verification**: The file MUST remain in `Pending_Approval`. Log MUST NOT show "Action Sent."
+3. **Approval Trigger**: Move the file to `Approved/X/`.
+4. **Final Run**: Run `python orchestrator.py --once` again.
+   - **Verification**: The file MUST move to `Done/X/`. Log MUST show `[X_WATCHER] - Native Execution Success`.
 
 ---
 
-## Test 8: Daemon Mode (Full System) ✅
+## 🚨 Phase 5: Error Recovery Benchmarking
 
-Run the full daemon:
-```bash
-python orchestrator.py --daemon
-```
+### 1. The "Network Snip" Test
+- Start the daemon.
+- Disable Wi-Fi/Ethernet for 30 seconds.
+- **Verification**: Watcher threads should enter "Wait/Retry" mode and resume scanning within 30 seconds of network restoration.
 
-Watch the logs for 2-3 minutes. Confirm:
-- Heartbeat messages appear every ~15 minutes
-- No crash or unhandled exception
-- Watcher sentinels keep looping
-
-Press `Ctrl+C` to stop.
+### 2. The "Corrupt State" Recovery
+- Manually delete a `state_*.json` file while the orchestrator is off.
+- Restart.
+- **Verification**: The system must re-scan and recover gracefully without creating duplicate `Needs_Action` files for items already in the `Done/` archive.
 
 ---
 
-## Quick Health Check (All at Once)
+## 📋 Pre-Flight Checklist (The "Live" Switch)
 
-Run this PowerShell snippet to verify the full project is intact:
-
-```powershell
-Write-Host "=== HamzAI Gold Tier Health Check ===" -ForegroundColor Cyan
-
-# Check watchers
-$watchers = @("gmail_watcher","whatsapp_watcher","linkedin_watcher","facebook_watcher","x_watcher","file_watcher")
-foreach ($w in $watchers) {
-    if (Test-Path "Watchers/$w.py") { Write-Host "✅ $w" -ForegroundColor Green }
-    else { Write-Host "❌ $w MISSING" -ForegroundColor Red }
-}
-
-# Check MCP servers
-$mcps = @("linkedin-mcp","facebook-mcp","x-mcp","email-mcp","odoo-mcp")
-foreach ($m in $mcps) {
-    if (Test-Path "mcp-servers/$m/server.py") { Write-Host "✅ $m" -ForegroundColor Green }
-    else { Write-Host "❌ $m MISSING" -ForegroundColor Red }
-}
-
-# Check .env
-if (Test-Path ".env") { Write-Host "✅ .env configured" -ForegroundColor Green }
-else { Write-Host "❌ .env MISSING - copy from .env.example" -ForegroundColor Red }
-
-# Check Docker
-docker-compose ps 2>$null
-Write-Host "=== Check Complete ===" -ForegroundColor Cyan
-```
+Before changing `DRY_RUN=true` to `DRY_RUN=false` in your `.env`:
+- [ ] **Pulse Check**: All watchdogs are "Green" in the dashboard.
+- [ ] **HITL Verification**: Successfully passed Scenario 4 (Approval Move).
+- [ ] **Context Check**: AI correctly identified a past client in the Odoo Sync test.
+- [ ] **Logs Cleanliness**: No `Exception` or `Traceback` lines in the last 100 lines of `hamz_orchestrator.log`.
