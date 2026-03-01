@@ -2,36 +2,44 @@ version: '3.8'
 
 services:
   db:
-    image: postgres:15
+    image: postgres:16
+    container_name: hamzai_postgres
+    restart: unless-stopped
     environment:
-      - POSTGRES_DB=postgres
-      - POSTGRES_PASSWORD=odoo
       - POSTGRES_USER=odoo
+      - POSTGRES_PASSWORD=odoo_secure_pass
+      - POSTGRES_DB=postgres
     volumes:
-      - odoo-db-data:/var/lib/postgresql/data
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U odoo"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
 
   odoo:
     image: odoo:17.0
+    container_name: hamzai_odoo
+    restart: unless-stopped
     depends_on:
-      - db
+      db:
+        condition: service_healthy
     ports:
       - "8069:8069"
     environment:
       - HOST=db
+      - PORT=5432
       - USER=odoo
-      - PASSWORD=odoo
+      - PASSWORD=odoo_secure_pass
     volumes:
-      - odoo-data:/var/lib/odoo
-
-  # hamzai:
-  #   build: .
-  #   volumes:
-  #     - .:/app
-  #     - ./AI_Employee_Vault:/app/AI_Employee_Vault
-  #   env_file: .env
-  #   depends_on:
-  #     - odoo
+      - odoo_data:/var/lib/odoo
+      - ./odoo_addons:/mnt/extra-addons
+      - ./odoo.conf:/etc/odoo/odoo.conf:ro
 
 volumes:
-  odoo-db-data:
-  odoo-data:
+  postgres_data:
+    driver: local
+  odoo_data:
+    driver: local

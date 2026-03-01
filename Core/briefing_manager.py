@@ -23,26 +23,102 @@ class BriefingManager:
 
     def generate_weekly_report(self) -> Path:
         """
-        Main entry point for report generation.
+        Gold Tier: Writes a rich task prompt for the Ralph Loop to autonomously
+        generate the CEO Briefing using live Odoo data and vault analysis.
+        The Ralph Loop AI will then call the Odoo MCP, read the vault,
+        and write the final CEO Briefing.
         """
-        logger.info("Initiating Weekly CEO Briefing generation...")
-        
-        # 1. Data Collection
-        data = self._collect_data()
-        
-        # 2. Analysis & Trend detection
-        analysis = self._perform_analysis(data)
-        
-        # 3. Generate Markdown
-        report_content = self._render_template(analysis)
-        
-        # 4. Save to Vault
-        date_str = datetime.now().strftime("%Y-%m-%d")
-        report_path = self.briefing_dir / f"{date_str}_CEO_Briefing.md"
-        report_path.write_text(report_content, encoding='utf-8')
-        
-        logger.info(f"CEO Briefing generated: {report_path.name}")
-        return report_path
+        logger.info("Generating Weekly CEO Briefing Task for Ralph Autonomous Loop...")
+
+        today = datetime.now()
+        date_str = today.strftime("%Y-%m-%d")
+        week_start = (today - timedelta(days=7)).strftime("%Y-%m-%d")
+
+        # Count current vault state to include in the briefing prompt context
+        pending_items = list(self.action_dir.glob("**/*.md"))
+        done_items = list(self.done_dir.glob("*.md")) + list(self.done_dir.glob("*.json"))
+        facebook_mentions = list(self.action_dir.glob("**/FACEBOOK_*.md"))
+        x_mentions = list(self.action_dir.glob("**/X_*.md"))
+        email_items = list(self.action_dir.glob("**/EMAIL_*.md"))
+
+        # Write to Plans subfolder so the Ralph Loop knows this is autonomous
+        plans_dir = self.action_dir / "Plans"
+        plans_dir.mkdir(parents=True, exist_ok=True)
+
+        task_filename = f"WEEKLY_CEO_BRIEFING_TASK__{date_str}.md"
+        task_path = plans_dir / task_filename
+
+        task_content = f"""---
+task_type: "autonomous_ceo_briefing"
+created: "{today.isoformat()}"
+week_starting: "{week_start}"
+week_ending: "{date_str}"
+output_target: "AI_Employee_Vault/Briefings/{date_str}_Monday_CEO_Briefing.md"
+priority: "high"
+status: "pending"
+---
+
+# 📊 Weekly CEO Briefing Task — {date_str}
+
+> **Autonomous Task for Ralph Wiggum Loop**
+> Do not modify this file manually. The AI agent will process it and write the CEO Briefing.
+
+## Instructions for AI Agent
+
+You are HamzAI's Gold Tier AI Employee generating the Monday Morning CEO Briefing.
+Follow these steps **in order** and write the final briefing to:
+`AI_Employee_Vault/Briefings/{date_str}_Monday_CEO_Briefing.md`
+
+---
+
+### Step 1: Read Business Goals
+Read `AI_Employee_Vault/Business_Goals.md` to understand this week's targets,
+revenue goals, and key metrics to benchmark against.
+
+### Step 2: Fetch Real Financial Data from Odoo
+Use the **Odoo MCP** tool `get_financial_report` with:
+- `report_type`: `profit_loss`
+- `date_from`: `{week_start}`
+- `date_to`: `{date_str}`
+
+Also call `get_financial_report` with `report_type: aged_receivable` to identify
+outstanding invoices that need follow-up.
+
+### Step 3: Audit the Vault (Current Workload Snapshot)
+
+**Pre-collected vault stats as of {date_str}:**
+- 📥 Pending items in /Needs_Action/: **{len(pending_items)}**
+- ✅ Completed tasks in /Done/: **{len(done_items)}**
+- 💬 Facebook mentions awaiting action: **{len(facebook_mentions)}**
+- 🐦 X (Twitter) mentions awaiting action: **{len(x_mentions)}**
+- 📧 Emails awaiting action: **{len(email_items)}**
+
+Scan the actual files if needed for more detail.
+
+### Step 4: Write the CEO Briefing
+
+Use the template at `AI_Employee_Vault/Templates/weekly_briefing_template.md`
+to generate the briefing. It must include:
+- **Executive Summary** (2-3 sentences)
+- **Revenue Section** (from Odoo data vs. Business_Goals targets)
+- **Overdue Invoices** (from Odoo aged receivable)
+- **Completed Tasks This Week**
+- **Bottlenecks** (largest pending queue areas)
+- **Social Media Engagement** (Facebook + X mention counts)
+- **Proactive Suggestions** (cost savings, subscription audits, follow-ups)
+- **Upcoming Deadlines** (from Business_Goals.md)
+
+### Step 5: Save and Signal Completion
+
+Save the briefing as:
+`AI_Employee_Vault/Briefings/{date_str}_Monday_CEO_Briefing.md`
+
+Then output: `<promise>TASK_COMPLETE</promise>`
+"""
+        task_path.write_text(task_content, encoding='utf-8')
+        logger.info(f"CEO Briefing task written: {task_filename}")
+        logger.info("Ralph Loop will pick this up and generate the real briefing using Odoo data.")
+        return task_path
 
     def _collect_data(self) -> Dict[str, Any]:
         """Collect metrics from Odoo (via client) and vault sources."""

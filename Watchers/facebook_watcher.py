@@ -5,6 +5,8 @@ from pathlib import Path
 from typing import List, Dict, Any, Optional
 from datetime import datetime
 
+from playwright.sync_api import sync_playwright, TimeoutError as PlaywrightTimeoutError
+
 from Core.config import Config
 from .base_watcher import BaseWatcher
 
@@ -17,6 +19,38 @@ class FacebookWatcher(BaseWatcher):
         super().__init__(name="facebook", interval=Config.CHECK_INTERVAL_WHATSAPP)
         self.platform = "facebook"
         self.keywords = ["urgent", "help", "order", "invoice", "HamzAI", "Atlas AI"]
+        self.session_path = Config.CONFIG / "facebook_session"
+        self.playwright = None
+        self.browser = None
+        self.page = None
+
+    def _setup_browser(self):
+        if self.page:
+            return True
+        try:
+            self.playwright = sync_playwright().start()
+            self.browser = self.playwright.chromium.launch(headless=False)
+            
+            state_file = self.session_path / "storage_state.json"
+            context_args = {}
+            if state_file.exists():
+                context_args['storage_state'] = str(state_file)
+            
+            context = self.browser.new_context(**context_args)
+            self.page = context.new_page()
+            self.page.goto('https://www.facebook.com/', wait_until='networkidle')
+            
+            # Check for login by looking for the generic Facebook nav
+            try:
+                self.page.wait_for_selector('div[role="navigation"]', timeout=15000)
+                return True
+            except PlaywrightTimeoutError:
+                self.logger.warning("Facebook login required.")
+                return False
+        except Exception as e:
+            self.logger.error(f"Facebook browser setup failed: {e}")
+            self.stop()
+            return False
 
     def check_for_updates(self) -> List[Dict[str, Any]]:
         """
@@ -76,6 +110,92 @@ status: "pending"
 """
         target_path.write_text(content, encoding='utf-8')
         return target_path
+
+    def create_post(self, content: str) -> bool:
+        """Create a post on Facebook."""
+        try:
+            self.page.goto('https://www.facebook.com/', wait_until='networkidle')
+            
+            # Click "What's on your mind"
+            self.page.click("div[role='button']:has-text(\"What's on your mind\")")
+            self.page.wait_for_selector("div[aria-label=\"What's on your mind?\"]", timeout=5000)
+            
+            # Fill content
+            self.page.fill("div[aria-label=\"What's on your mind?\"]", content)
+            time.sleep(1) # React debounce buffer
+            
+            # Click Post
+            self.page.click("div[aria-label='Post']")
+            time.sleep(5) # Wait for upload
+            
+            self.logger.info("Successfully posted to Facebook")
+            return True
+        except Exception as e:
+            self.logger.error(f"Failed to post to Facebook: {e}")
+            return False
+
+    def process_approved(self):
+        """Send Facebook posts that the human has moved to Approved/Facebook/"""
+        if not self._setup_browser(): return
+        
+        approved_dir = Config.VAULT_PATH / "Approved" / "Facebook"
+        if not approved_dir.exists(): return
+        
+        for md_file in approved_dir.glob("*.md"):
+            if md_file.name.lower() == "readme.md": continue
+            try:
+                content = md_file.read_text('utf-8')
+                lines = content.split('\n')
+                
+                body_start = 0
+                for i, line in enumerate(lines):
+                    if line == "---" and i > 0:
+                        body_start = i + 1
+                        break
+                        
+                body = "\n".join(lines[body_start:]).strip()
+                if not body and "Content:" in content:
+                    body = content.split("Content:")[1].strip()
+
+                if not body:
+                    self.logger.warning(f"Skipping {md_file.name}: Could not parse body.")
+                    continue
+                
+                if self.state.get('dry_run', Config.DRY_RUN):
+                    self.logger.info(f"[DRY RUN] Would post to Facebook: {body[:30]}...")
+                else:
+                    self.logger.info(f"Posting approved content to Facebook natively")
+                    success = self.create_post(body)
+                    if not success:
+                        continue
+                            
+                done_dir = Config.VAULT_PATH / "Done" / "Facebook"
+                done_dir.mkdir(parents=True, exist_ok=True)
+                md_file.rename(done_dir / md_file.name)
+            except Exception as e:
+                self.logger.error(f"Failed to process approved Facebook {md_file.name}: {e}")
+
+    def run_once(self):
+        super().run_once()
+        self.process_approved()
+
+    def stop(self):
+        if self.browser:
+            try:
+                self.session_path.mkdir(parents=True, exist_ok=True)
+                self.page.context.storage_state(path=str(self.session_path / "storage_state.json"))
+                self.browser.close()
+            except:
+                pass
+        if self.playwright:
+            try:
+                self.playwright.stop()
+            except:
+                pass
+        self.page = None
+        self.browser = None
+        self.playwright = None
+        self.running = False
 
 if __name__ == "__main__":
     FacebookWatcher().run()

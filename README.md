@@ -5,12 +5,42 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-2.0.0--hamz-blue.svg" alt="Version">
+  <img src="https://img.shields.io/badge/version-2.0.0--gold-gold.svg" alt="Version">
   <img src="https://img.shields.io/badge/license-MIT-green.svg" alt="License">
-  <img src="https://img.shields.io/badge/Agent-Personal%20Intelligence-orange.svg" alt="HamzAI Agent">
+  <img src="https://img.shields.io/badge/Agent-Autonomous%20FTE-orange.svg" alt="HamzAI Agent">
 </p>
 
-**HamzAI** is an advanced Digital Full-Time Equivalent (FTE) designed for high-context autonomous operations. It doesn't just automate—it **organizes** your digital world. By monitoring Gmail, WhatsApp, and LinkedIn, HamzAI builds a cross-source memory to triage items, architect plans, and execute actions with precision.
+**HamzAI** is a complete "Gold Tier" Digital Full-Time Equivalent (FTE). It is an autonomous AI employee that lives on your machine, manages your communications, performs real accounting in Odoo, and provides strategic briefings every Monday morning.
+
+---
+
+## 🗺️ Where to Start? (Reading Order)
+
+If this is your first time using HamzAI, please read the documentation in this order:
+
+1.  **[GETTING_STARTED.md](DOCS/GETTING_STARTED.md)** — The master setup guide for Python, Playwright, and Gmail.
+2.  **[ODOO_SETUP.md](DOCS/ODOO_SETUP.md)** — How to start the Docker-based accounting system.
+3.  **[APPROVAL_WORKFLOW.md](DOCS/APPROVAL_WORKFLOW.md)** — **CRITICAL.** Learn how to approve/reject AI actions.
+4.  **[HAMZAI_MANUAL.md](DOCS/HAMZAI_MANUAL.md)** — How to use the system every day without being a coder.
+5.  **[TESTING_GUIDE.md](DOCS/TESTING_GUIDE.md)** — How to verify everything is working correctly.
+
+---
+
+## ⚙️ The Two Halves of HamzAI
+
+The project is split into two main components:
+
+### 1. The Engine (`orchestrator.py`)
+This is the **"Always-On" Brain**. It runs the background watchers (Gmail, LinkedIn, etc.) and executes the Ralph Wiggum autonomous loop. You start it with:
+```bash
+python orchestrator.py --daemon
+```
+
+### 2. The Remote Control (`hamzai.py`)
+This is the **CLI Tool**. Use it to check the heart rate of your AI, force a triage scan, or run a single sentinel.
+```bash
+python hamzai.py pulse
+```
 
 ---
 
@@ -51,7 +81,7 @@ flowchart TB
         Memory[(Long-term Context)]
     end
 
-    subgraph Action [The Hands: Handlers]
+    subgraph Action [The Hands: Native Execution]
         direction LR
         Post[Content Post]
         Reply[Draft Reply]
@@ -82,36 +112,17 @@ flowchart TB
 ### 🧠 Semantic Context Engine
 Unlike basic bots, HamzAI remembers relationships. A WhatsApp ping from a client can be automatically linked to an ongoing Gmail project thread, providing superior planning intelligence.
 
-### 🎮 Custom Command Center
-Harness the power of your FTE with the `hamz.py` interface.
-- `python hamz.py pulse` - Check overall system health.
-- `python hamz.py triage` - Force a scan of all sentinels.
-- `python hamz.py report` - Generate a strategic daily summary.
+### 🎮 Unified Control
+Harness the power of your FTE with the `hamzai.py` interface.
+- `python hamzai.py pulse` - Check overall system health.
+- `python hamzai.py triage` - Force a scan of all sentinels.
+- `python hamzai.py run whatsapp` - Run just the WhatsApp watcher once.
 
 ### 📝 Human-Editable Playbooks
 Define HamzAI's personality without code. Edit `AI_Employee_Vault/Playbooks/LinkedIn_Tone.md` to immediately change how your digital employee represents you online.
 
-### 🛡️ Human-in-the-Loop (HITL) Safety
-HamzAI executes external actions only after receiving your approval in the `Pending_Approval` queue.
-
----
-
-## 🚀 Get Started with HamzAI
-
-### 1. Zero-Config Environment
-Place your `gmail_credentials.json` in `AI_Employee_Vault/Config/` and ensure your `.env` file reflects your preferences.
-
-### 2. Initialize the Core
-HamzAI verifies its own structure and sets up the event bus:
-```bash
-python Utils/setup_hamzai.py
-```
-
-### 3. Deploy the FTE
-Start the full-service monitoring engine:
-```bash
-python orchestrator.py --daemon
-```
+### 🛡️ Native HITL Safety
+HamzAI executes external actions only after receiving your approval. Once you move a draft to the `/Approved/` folder, the Engine executes it natively at high speed.
 
 ---
 
@@ -119,13 +130,13 @@ python orchestrator.py --daemon
 
 | Folder | Function |
 | :--- | :--- |
-| `Inbox/` | Entry point for unprocessed data. |
-| `Needs_Action/` | Triage center (categorized by domain). |
-| `Playbooks/` | **Rules of Engagement** (Tone, Style, Rules). |
+| `Needs_Action/` | Triage center for processing new items. |
 | `Pending_Approval/` | Drafts requiring user validation. |
-| `Logs/` | Professional-grade audit logs. |
+| `Approved/` | **Execution Center.** Move files here to "Send". |
+| `Done/` | Archive of all completed activities. |
+| `Briefings/` | Strategy reports (Daily/Weekly). |
+| `Config/` | System state and credentials. |
 
 ---
 
----
 *HamzAI: Your personal digital strategist.*

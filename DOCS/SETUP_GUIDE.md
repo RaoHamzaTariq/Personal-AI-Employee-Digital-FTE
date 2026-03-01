@@ -31,8 +31,8 @@ python orchestrator.py --daemon
 - `AI_Employee_Vault/Briefings/`: Daily strategic reports on what your AI found.
 
 ## 🆘 Troubleshooting
-- If a sentinel shows "OFFLINE" in `hamz pulse`, try running it individually:
+- If a sentinel shows "OFFLINE" in `hamzai pulse`, try running it individually:
   ```bash
-  python hamz.py run gmail
+  python hamzai.py run gmail
   ```
 - Check the `AI_Employee_Vault/Logs/` folder for detailed error reports.

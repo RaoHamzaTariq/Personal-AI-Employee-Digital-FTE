@@ -144,7 +144,7 @@ class BaseWatcher(abc.ABC):
                 continue
 
             try:
-                self.check()
+                self.run_once()
                 self.health.success_count += 1
             except Exception as e:
                 self.health.error_count += 1

@@ -138,6 +138,67 @@ status: "pending"
         target_path.write_text(content, encoding='utf-8')
         return target_path
 
+    def create_post(self, content: str) -> bool:
+        """Create a post on LinkedIn feed."""
+        try:
+            self.page.goto('https://www.linkedin.com/feed/', wait_until='networkidle')
+            self.page.click('button:has-text("Start a post")')
+            self.page.wait_for_selector('.ql-editor[contenteditable="true"]')
+            self.page.fill('.ql-editor[contenteditable="true"]', content)
+            time.sleep(1) # Give it a second to validate input
+            self.page.click('button:has-text("Post")')
+            time.sleep(3) # Wait for upload
+            self.logger.info("Successfully posted to LinkedIn")
+            return True
+        except Exception as e:
+            self.logger.error(f"Failed to post to LinkedIn: {e}")
+            return False
+
+    def process_approved(self):
+        """Post content that the human has moved to Approved/LinkedIn/"""
+        if not self._setup_browser(): return
+        
+        approved_dir = Config.VAULT_PATH / "Approved" / "LinkedIn"
+        if not approved_dir.exists(): return
+        
+        for md_file in approved_dir.glob("*.md"):
+            if md_file.name.lower() == "readme.md": continue
+            try:
+                content = md_file.read_text('utf-8')
+                lines = content.split('\n')
+                
+                body_start = 0
+                for i, line in enumerate(lines):
+                    if line == "---" and i > 0:
+                        body_start = i + 1
+                        break
+                        
+                body = "\n".join(lines[body_start:]).strip()
+                if "Content:" in body:
+                    body = body.split("Content:")[1].strip()
+
+                if not body:
+                    self.logger.warning(f"Skipping {md_file.name}: Could not parse body.")
+                    continue
+                
+                if self.state.get('dry_run', Config.DRY_RUN):
+                    self.logger.info(f"[DRY RUN] Would post to LinkedIn: {body[:30]}...")
+                else:
+                    self.logger.info(f"Posting approved content to LinkedIn")
+                    success = self.create_post(body)
+                    if not success:
+                        continue
+
+                done_dir = Config.VAULT_PATH / "Done" / "LinkedIn"
+                done_dir.mkdir(parents=True, exist_ok=True)
+                md_file.rename(done_dir / md_file.name)
+            except Exception as e:
+                self.logger.error(f"Failed to process approved LinkedIn {md_file.name}: {e}")
+
+    def run_once(self):
+        super().run_once()
+        self.process_approved()
+
     def stop(self):
         if self.browser:
             try:

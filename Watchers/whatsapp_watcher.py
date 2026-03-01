@@ -46,6 +46,7 @@ class WhatsAppWatcher(BaseWatcher):
                 return False
         except Exception as e:
             self.logger.error(f"Browser setup failed: {e}")
+            self.stop()
             return False
 
     def is_business_hours(self) -> bool:
@@ -198,6 +199,78 @@ status: "{status}"
 """
         target_path.write_text(content, encoding='utf-8')
         return target_path
+
+    def process_approved(self):
+        """Send WhatsApp messages that the human has moved to Approved/WhatsApp/"""
+        if not self._setup_browser(): return
+        
+        approved_dir = Config.VAULT_PATH / "Approved" / "WhatsApp"
+        if not approved_dir.exists(): return
+        
+        for md_file in approved_dir.glob("*.md"):
+            if md_file.name.lower() == "readme.md": continue
+            try:
+                content = md_file.read_text('utf-8')
+                lines = content.split('\n')
+                chat_name = ""
+                message_text = ""
+                body_start = 0
+                
+                for i, line in enumerate(lines):
+                    if line.startswith("Chat:") or line.startswith("**Chat:**"):
+                        chat_name = line.replace("Chat:", "").replace("**Chat:**", "").strip()
+                    elif line == "---" and chat_name:
+                        body_start = i + 1
+                        break
+                        
+                body = "\n".join(lines[body_start:]).strip()
+                if not body and "Message:" in content:
+                    body = content.split("Message:")[1].strip()
+
+                # Fallback: Maybe the chat_name is in the frontmatter if they copied an action file
+                if not chat_name and "chat_name:" in content:
+                    for line in lines:
+                        if line.startswith("chat_name:"):
+                            chat_name = line.split(":", 1)[1].strip().strip('"').strip("'")
+                            break
+
+                if not chat_name or not body:
+                    self.logger.warning(f"Skipping {md_file.name}: Could not parse 'Chat:' or 'Message:' body.")
+                    continue
+                
+                if self.state.get('dry_run', Config.DRY_RUN):
+                    self.logger.info(f"[DRY RUN] Would send WhatsApp to {chat_name}: {body[:30]}...")
+                else:
+                    self.logger.info(f"Sending approved WhatsApp to {chat_name}")
+                    self.send_message(chat_name, body)
+
+                done_dir = Config.VAULT_PATH / "Done" / "WhatsApp"
+                done_dir.mkdir(parents=True, exist_ok=True)
+                md_file.rename(done_dir / md_file.name)
+            except Exception as e:
+                self.logger.error(f"Failed to send approved WhatsApp {md_file.name}: {e}")
+
+    def run_once(self):
+        super().run_once()
+        self.process_approved()
+
+    def stop(self):
+        if self.browser:
+            try:
+                self.session_path.mkdir(parents=True, exist_ok=True)
+                self.page.context.storage_state(path=str(self.session_path / "storage_state.json"))
+                self.browser.close()
+            except:
+                pass
+        if self.playwright:
+            try:
+                self.playwright.stop()
+            except:
+                pass
+        self.page = None
+        self.browser = None
+        self.playwright = None
+        self.running = False
 
 if __name__ == "__main__":
     WhatsAppWatcher().run()

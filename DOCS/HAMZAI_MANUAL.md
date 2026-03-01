@@ -27,21 +27,29 @@ Everything HamzAI sees, remembers, and plans is stored in your **AI_Employee_Vau
 
 ---
 
-## 🎮 How to Use It
+You don't need to write code to use HamzAI. The system is split into two parts:
 
-You don't need to write code to use HamzAI. You use the **Command Center**.
+### 1. The Engine (The "Brain")
+The `orchestrator.py` file is the engine that stays running in the background. It does all the watching and thinking.
+
+### 2. The Control Hub (The "Remote")
+The `hamzai.py` file is your control hub. You use this to talk to your employee and check their health. 
+
+---
+
+## 🎮 Using the Control Hub
 
 ### Checking System Health
 Open your "Terminal" (the black box where you type commands) and type:
 ```bash
-python hamz.py pulse
+python hamzai.py pulse
 ```
 This is like a doctor's checkup. It tells you if all the "Eyes" are open and if the "Brain" is healthy.
 
 ### Forcing a Scan
 If you're waiting for a specific message and want HamzAI to look right now:
 ```bash
-python hamz.py triage
+python hamzai.py triage
 ```
 
 ### Changing the Personality
