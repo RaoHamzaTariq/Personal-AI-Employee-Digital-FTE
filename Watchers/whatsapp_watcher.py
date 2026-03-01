@@ -30,19 +30,25 @@ class WhatsAppWatcher(BaseWatcher):
         if self.page: return True
         try:
             self.playwright = sync_playwright().start()
-            self.browser = self.playwright.chromium.launch(headless=False)
-            state_file = self.session_path / "storage_state.json"
-            context_args = {}
-            if state_file.exists():
-                context_args['storage_state'] = str(state_file)
-            context = self.browser.new_context(**context_args)
-            self.page = context.new_page()
-            self.page.goto('https://web.whatsapp.com/', wait_until='networkidle')
+            # USE PERSISTENT CONTEXT (Essential for WhatsApp)
+            context = self.playwright.chromium.launch_persistent_context(
+                user_data_dir=str(self.session_path),
+                headless=False,
+                user_agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/121.0.0.0 Safari/537.36",
+                viewport={'width': 1280, 'height': 720}
+            )
+            # Hide automation fingerprint
+            context.add_init_script("Object.defineProperty(navigator, 'webdriver', {get: () => undefined})")
+            self.page = context.pages[0] if context.pages else context.new_page()
+            # USE 'domcontentloaded' for WhatsApp as 'networkidle' is too slow
+            self.page.goto('https://web.whatsapp.com/', wait_until='domcontentloaded')
             try:
-                self.page.wait_for_selector('div[data-testid="chat-list"]', timeout=30000)
+                self.page.wait_for_selector('div[data-testid="chat-list"]', timeout=45000)
+                self.is_authenticated = True
                 return True
             except PlaywrightTimeoutError:
                 self.logger.warning("WhatsApp login pending...")
+                self.is_authenticated = False
                 return False
         except Exception as e:
             self.logger.error(f"Browser setup failed: {e}")
@@ -255,11 +261,11 @@ status: "{status}"
         self.process_approved()
 
     def stop(self):
-        if self.browser:
+        # Persistent contexts save on close automatically
+        if self.page:
             try:
-                self.session_path.mkdir(parents=True, exist_ok=True)
-                self.page.context.storage_state(path=str(self.session_path / "storage_state.json"))
-                self.browser.close()
+                context = self.page.context
+                context.close()
             except:
                 pass
         if self.playwright:

@@ -36,16 +36,23 @@ class FacebookWatcher(BaseWatcher):
             if state_file.exists():
                 context_args['storage_state'] = str(state_file)
             
-            context = self.browser.new_context(**context_args)
+            context = self.browser.new_context(
+                **context_args,
+                user_agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/121.0.0.0 Safari/537.36",
+                viewport={'width': 1280, 'height': 720}
+            )
             self.page = context.new_page()
-            self.page.goto('https://www.facebook.com/', wait_until='networkidle')
+            # USE 'domcontentloaded' as Facebook is heavy and 'networkidle' often timeouts
+            self.page.goto('https://www.facebook.com/', wait_until='domcontentloaded')
             
             # Check for login by looking for the generic Facebook nav
             try:
                 self.page.wait_for_selector('div[role="navigation"]', timeout=15000)
+                self.is_authenticated = True
                 return True
             except PlaywrightTimeoutError:
                 self.logger.warning("Facebook login required.")
+                self.is_authenticated = False
                 return False
         except Exception as e:
             self.logger.error(f"Facebook browser setup failed: {e}")
@@ -182,8 +189,11 @@ status: "pending"
     def stop(self):
         if self.browser:
             try:
-                self.session_path.mkdir(parents=True, exist_ok=True)
-                self.page.context.storage_state(path=str(self.session_path / "storage_state.json"))
+                # ONLY save state if we actually reached an authenticated state
+                if getattr(self, 'is_authenticated', False):
+                    self.session_path.mkdir(parents=True, exist_ok=True)
+                    self.page.context.storage_state(path=str(self.session_path / "storage_state.json"))
+                    self.logger.info("Saved authenticated Facebook session.")
                 self.browser.close()
             except:
                 pass

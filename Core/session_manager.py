@@ -52,33 +52,34 @@ class SessionManager:
         print(f"[*] Session will be saved to: {state_file}")
         
         with sync_playwright() as p:
-            # Launch browser in headful mode for user interaction
-            browser = p.chromium.launch(headless=False)
+            # SWITCH TO PERSISTENT CONTEXT (Essential for WhatsApp IndexedDB)
+            print(f"[*] Launching persistent browser for {platform_name.capitalize()}...")
             
-            # Load existing state if it exists
-            context_args = {}
-            if state_file.exists():
-                context_args["storage_state"] = str(state_file)
+            context = p.chromium.launch_persistent_context(
+                user_data_dir=str(session_dir),
+                headless=False,
+                user_agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/121.0.0.0 Safari/537.36",
+                viewport={'width': 1280, 'height': 720}
+            )
             
-            context = browser.new_context(**context_args)
-            page = context.new_page()
+            # CRITICAL: Hide automation fingerprint
+            context.add_init_script("Object.defineProperty(navigator, 'webdriver', {get: () => undefined})")
+            page = context.pages[0] if context.pages else context.new_page()
             
             try:
-                page.goto(platform["url"])
+                page.goto(platform["url"], wait_until='domcontentloaded')
                 
                 print("\n" + "="*50)
                 print(f"PLEASE LOG IN TO {platform_name.upper()} IN THE OPENED BROWSER.")
                 print("Once you are logged in and seeing your feed/messages,")
-                print("come back here and press [ENTER] to save the session.")
+                print("come back here and press [ENTER] to save and exit.")
                 print("="*50 + "\n")
                 
                 input("Press [ENTER] to save the session and close the browser...")
                 
-                # Save the state
-                context.storage_state(path=str(state_file))
-                print(f"[+] SUCCESS: Session saved for {platform_name.capitalize()}!")
-                
-                browser.close()
+                # Context saves automatically on close
+                print(f"[+] SUCCESS: {platform_name.capitalize()} profile updated!")
+                context.close()
                 return True
                 
             except Exception as e:

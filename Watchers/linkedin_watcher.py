@@ -39,17 +39,23 @@ class LinkedInWatcher(BaseWatcher):
             if state_file.exists():
                 context_args['storage_state'] = str(state_file)
             
-            context = self.browser.new_context(**context_args)
+            context = self.browser.new_context(
+                **context_args,
+                user_agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/121.0.0.0 Safari/537.36",
+                viewport={'width': 1280, 'height': 720}
+            )
             self.page = context.new_page()
-            self.page.goto('https://www.linkedin.com/feed/', wait_until='networkidle')
+            self.page.goto('https://www.linkedin.com/feed/', wait_until='domcontentloaded')
             
             # Check for login (Wait for the nav bar)
             try:
-                self.page.wait_for_selector('.global-nav', timeout=15000)
+                self.page.wait_for_selector('.global-nav', timeout=20000)
                 self.logger.info("LinkedIn active")
+                self.is_authenticated = True
                 return True
             except PlaywrightTimeoutError:
                 self.logger.warning("LinkedIn login required.")
+                self.is_authenticated = False
                 return False
         except Exception as e:
             self.logger.error(f"LinkedIn browser setup failed: {e}")
@@ -202,13 +208,22 @@ status: "pending"
     def stop(self):
         if self.browser:
             try:
-                self.session_path.mkdir(parents=True, exist_ok=True)
-                self.page.context.storage_state(path=str(self.session_path / "storage_state.json"))
+                # ONLY save state if we actually reached an authenticated state
+                if getattr(self, 'is_authenticated', False):
+                    self.session_path.mkdir(parents=True, exist_ok=True)
+                    self.page.context.storage_state(path=str(self.session_path / "storage_state.json"))
+                    self.logger.info("Saved authenticated LinkedIn session.")
                 self.browser.close()
             except:
                 pass
         if self.playwright:
-            self.playwright.stop()
+            try:
+                self.playwright.stop()
+            except:
+                pass
+        self.page = None
+        self.browser = None
+        self.playwright = None
         self.running = False
 
 if __name__ == "__main__":
