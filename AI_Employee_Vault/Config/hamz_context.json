@@ -1,0 +1,65 @@
+{
+  "entities": {},
+  "recent_events": [
+    {
+      "id": "finance_activity_1772532165",
+      "descriptor": "New finance item: Detected Financial Activity",
+      "metadata": {
+        "id": "finance_activity_1772532165",
+        "source": "finance",
+        "subject": "Detected Financial Activity",
+        "path": "AI_Employee_Vault\\Needs_Action\\FINANCE_finance_activity_1772532165_20260303_150245_task.md"
+      },
+      "timestamp": "2026-03-03T15:02:45.523582",
+      "domain": "general",
+      "confidence": 1.0
+    },
+    {
+      "id": "finance_activity_1772531265",
+      "descriptor": "New finance item: Detected Financial Activity",
+      "metadata": {
+        "id": "finance_activity_1772531265",
+        "source": "finance",
+        "subject": "Detected Financial Activity",
+        "path": "AI_Employee_Vault\\Needs_Action\\FINANCE_finance_activity_1772531265_20260303_144745_task.md"
+      },
+      "timestamp": "2026-03-03T14:47:45.513753",
+      "domain": "general",
+      "confidence": 1.0
+    },
+    {
+      "id": "19caeaedc6897e8c",
+      "descriptor": "New gmail item: Urgent: Please Contact Your Family Immediately",
+      "metadata": {
+        "id": "19caeaedc6897e8c",
+        "source": "gmail",
+        "subject": "Urgent: Please Contact Your Family Immediately",
+        "path": "AI_Employee_Vault\\Needs_Action\\General\\GMAIL_20260302_181859_Urgent Please Contact Your Fam.md",
+        "thread_id": "19caeaedc6897e8c",
+        "labels": [
+          "UNREAD",
+          "IMPORTANT",
+          "CATEGORY_PERSONAL",
+          "INBOX"
+        ]
+      },
+      "timestamp": "2026-03-02T18:18:59.246454",
+      "domain": "personal",
+      "confidence": 1.0
+    },
+    {
+      "id": "finance_activity_1772448553",
+      "descriptor": "New finance item: Detected Financial Activity",
+      "metadata": {
+        "id": "finance_activity_1772448553",
+        "source": "finance",
+        "subject": "Detected Financial Activity",
+        "path": "AI_Employee_Vault\\Needs_Action\\FINANCE_finance_activity_1772448553_20260302_154913_task.md"
+      },
+      "timestamp": "2026-03-02T15:49:13.934323",
+      "domain": "general",
+      "confidence": 1.0
+    }
+  ],
+  "active_threads": {}
+}

@@ -54,7 +54,8 @@ class RalphLoopManager:
 
     def execute_task(self, task_id: str, prompt: str) -> bool:
         """
-        Executes a task through persistent iterative cycles.
+        Executes a folder monitoring task through persistent iterative cycles.
+        This follows the hackathon document approach: keep processing until /Needs_Action/ is empty.
         """
         state = self._load_checkpoint(task_id) or {
             "task_id": task_id,
@@ -62,8 +63,12 @@ class RalphLoopManager:
             "accumulated_cost": 0.0,
             "start_time": datetime.now().isoformat(),
             "context": [],
-            "status": "active"
+            "status": "active",
+            "needs_action_check_count": 0  # Track how many times we've checked needs_action
         }
+
+        # Get the vault path from the prompt context or default location
+        needs_action_dir = self.vault_path / "Needs_Action"
 
         while state["iterations"] < self.max_iterations:
             # 0. Safety Gates
@@ -71,7 +76,7 @@ class RalphLoopManager:
                 state["status"] = "manually_stopped"
                 self._save_checkpoint(task_id, state)
                 return False
-            
+
             if state["accumulated_cost"] >= self.max_cost:
                 logger.error(f"Task {task_id}: COST LIMIT EXCEEDED (${state['accumulated_cost']}). Stopping.")
                 state["status"] = "cost_limit_exceeded"
@@ -80,25 +85,25 @@ class RalphLoopManager:
 
             state["iterations"] += 1
             logger.info(f"Task {task_id}: Iteration {state['iterations']}/{self.max_iterations}")
-            
-            # 1. Prepare iterative prompt
-            iter_prompt = self._build_iterative_prompt(prompt, state["context"])
-            
+
+            # 1. Prepare iterative prompt that focuses on processing /Needs_Action/ folder
+            iter_prompt = self._build_folder_monitoring_prompt(prompt, state["context"], needs_action_dir)
+
             # 2. Run Autonomous reasoning
             result = self._run_reasoning_cycle(task_id, iter_prompt)
-            
+
             # 3. Process output & increment cost (simulated)
             state["context"].append(result["output"])
             # Simulation: each call costs $0.50
-            state["accumulated_cost"] += 0.50 
+            state["accumulated_cost"] += 0.50
             self._save_checkpoint(task_id, state)
-            
-            # 4. Check for Completion Promise
-            if "<promise>TASK_COMPLETE</promise>" in result["output"] or result["exit_code"] == 0:
-                logger.info(f"Task {task_id} COMPLETED successfully.")
+
+            # 4. Check for Completion Promise based on folder being empty
+            if "<promise>TASKS_ALL_COMPLETE_AND_FOLDER_EMPTY</promise>" in result["output"] or result["exit_code"] == 0:
+                logger.info(f"Task {task_id} COMPLETED successfully - All needs_action items processed.")
                 self._finalize_task(task_id, state)
                 return True
-            
+
             # 5. Check for failure/timeout
             if result.get("error"):
                 logger.error(f"Task {task_id} failed in iteration {state['iterations']}: {result['error']}")
@@ -110,6 +115,52 @@ class RalphLoopManager:
         state["status"] = "max_iterations_reached"
         self._save_checkpoint(task_id, state)
         return False
+
+
+    def _build_folder_monitoring_prompt(self, base_prompt: str, history: List[str], needs_action_dir: Path) -> str:
+        """
+        Build a prompt specifically for folder monitoring that follows the hackathon approach.
+        """
+        # Count items in needs_action to include in prompt
+        if needs_action_dir.exists():
+            needs_action_items = list(needs_action_dir.glob("*.md")) + list(needs_action_dir.glob("**/*.md"))
+            needs_action_count = len(needs_action_items)
+        else:
+            needs_action_count = 0
+
+        context = ""
+        if history:
+            context = "\n\n".join([f"--- Previous Iteration Output ---\n{out}" for out in history[-3:]])  # Only last 3 for brevity
+
+        # Build the folder monitoring prompt
+        folder_prompt = f"""You are running in Ralph Wiggum loop mode. Your job is to process the ENTIRE /Needs_Action/ folder until it is completely empty.
+
+CURRENT STATE:
+- /Needs_Action/ folder has {needs_action_count} items
+- Your goal: Process ALL of them until the folder is empty
+- Process ONE item at a time, move it to /Done/ when completely finished
+- Use /In_Progress/ to prevent duplicate work when processing an item
+
+INSTRUCTIONS:
+1. Always start by checking what's in /Needs_Action/ using ls command
+2. Process items ONE BY ONE:
+   - Read each file's content
+   - Create/update Plan_*.md in /Plans/ with steps
+   - Execute steps using MCP tools
+   - Move original file to /Done/ when 100% complete
+3. After processing current items, re-check /Needs_Action/ for new items
+4. Only output <promise>TASKS_ALL_COMPLETE_AND_FOLDER_EMPTY</promise> when /Needs_Action/ is truly empty
+5. If stuck on same problem, create /Needs_Human_Review/ file and continue with other items
+
+BASE PROMPT:
+{base_prompt}
+
+PREVIOUS CONTEXT (to see progress):
+{context}
+
+Remember: Check /Needs_Action/, process items until it's EMPTY, then output the completion promise.
+"""
+        return folder_prompt
 
     def _build_iterative_prompt(self, base_prompt: str, history: List[str]) -> str:
         if not history:

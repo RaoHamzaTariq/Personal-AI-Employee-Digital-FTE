@@ -9,6 +9,7 @@ from playwright.sync_api import sync_playwright, TimeoutError as PlaywrightTimeo
 
 from Core.config import Config
 from .base_watcher import BaseWatcher
+from Core.session_manager import SessionManager
 
 class FacebookWatcher(BaseWatcher):
     """
@@ -29,29 +30,53 @@ class FacebookWatcher(BaseWatcher):
             return True
         try:
             self.playwright = sync_playwright().start()
-            self.browser = self.playwright.chromium.launch(headless=False)
             
-            state_file = self.session_path / "storage_state.json"
-            context_args = {}
-            if state_file.exists():
-                context_args['storage_state'] = str(state_file)
+            # Use persistent context for the session
+            # This is much more reliable than just storage_state JSON
+            self.session_path.mkdir(parents=True, exist_ok=True)
             
-            context = self.browser.new_context(
-                **context_args,
+            self.browser = self.playwright.chromium.launch_persistent_context(
+                user_data_dir=str(self.session_path),
+                headless=False,
                 user_agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/121.0.0.0 Safari/537.36",
-                viewport={'width': 1280, 'height': 720}
+                viewport={'width': 1280, 'height': 720},
+                args=["--disable-blink-features=AutomationControlled"] # Help avoid bot detection
             )
-            self.page = context.new_page()
-            # USE 'domcontentloaded' as Facebook is heavy and 'networkidle' often timeouts
-            self.page.goto('https://www.facebook.com/', wait_until='domcontentloaded')
             
-            # Check for login by looking for the generic Facebook nav
-            try:
-                self.page.wait_for_selector('div[role="navigation"]', timeout=15000)
+            self.page = self.browser.pages[0] if self.browser.pages else self.browser.new_page()
+            
+            # Check the current URL - if not on FB, go there
+            if "facebook.com" not in self.page.url:
+                self.page.goto('https://www.facebook.com/', wait_until='domcontentloaded')
+            
+            # Check for login via multiple indicators
+            login_indicators = [
+                'div[role="navigation"]',
+                '[data-testid="fb-top-nav-left-corner"]',
+                '[data-testid="profilePicThumb"]',
+                '[aria-label="Facebook"]',
+                '[data-pagelet="LeftRail"]',
+                '[aria-label="Create a post"]',
+                '#ssrb_top_hotkey',
+            ]
+
+            is_logged_in = False
+            for selector in login_indicators:
+                try:
+                    if self.page.is_visible(selector, timeout=5000):
+                        is_logged_in = True
+                        break
+                except:
+                    continue
+
+            if is_logged_in:
                 self.is_authenticated = True
+                self.logger.info("Facebook session authenticated via persistent context.")
                 return True
-            except PlaywrightTimeoutError:
-                self.logger.warning("Facebook login required.")
+            else:
+                self.logger.warning("Facebook login required. Please log in manually in the opened browser.")
+                # We give the user a bit of time if they are watching
+                # self.page.wait_for_selector('div[role="navigation"]', timeout=30000)
                 self.is_authenticated = False
                 return False
         except Exception as e:
@@ -202,16 +227,65 @@ status: "pending"
                 self.page.keyboard.press("Control+Enter") # common shortcut
                 posted = True
 
-            time.sleep(10) # Wait for upload confirm
-            self.logger.info("Successfully posted to Facebook")
-            return True
+            # 4. VERIFICATION
+            self.logger.info("Verifying Facebook post submission...")
+            
+            success_verified = False
+            # Increased wait for slow uploads/heavy React state changes
+            for i in range(25): 
+                try:
+                    # Generic error text check
+                    error_indicators = ["couldn't post", "something went wrong", "try again", "error"]
+                    page_content = self.page.content().lower()
+                    if any(err in page_content for err in error_indicators) and i > 5:
+                        self.logger.error("Facebook reported an error during posting.")
+                        break
+
+                    # HIGH RELIABILITY CHECK: Has the 'Post' button disappeared?
+                    # If we can no longer find the blue 'Post' button, the form was likely submitted
+                    post_btn_still_there = self.page.is_visible("div[aria-label='Post']", timeout=500)
+                    input_still_there = self.page.is_visible("div[role='textbox']", timeout=500)
+                    
+                    if not post_btn_still_there and not input_still_there:
+                        self.logger.info("Facebook composer elements cleared. Assuming post success.")
+                        success_verified = True
+                        break
+
+                    # TOAST / FEEDBACK CHECK:
+                    # Look for 'posted', 'published', 'sharing', or success icons
+                    success_toast = (
+                        self.page.query_selector("span:has-text('posted')") or 
+                        self.page.query_selector("span:has-text('sent')") or
+                        self.page.query_selector("span:has-text('sharing')")
+                    )
+                    if success_toast:
+                        self.logger.info("Facebook success toast/indicator detected.")
+                        success_verified = True
+                        break
+                        
+                    # Re-appearance of the main trigger on feed
+                    if i > 3 and self.page.is_visible("div[role='button']:has-text(\"What's on your mind\")", timeout=500):
+                        self.logger.info("Feed trigger visible again. Post confirmed.")
+                        success_verified = True
+                        break
+                        
+                except:
+                    pass
+                time.sleep(1)
+
+            if success_verified:
+                self.logger.info("Facebook post submission confirmed.")
+                return True
+            else:
+                self.logger.error("Facebook post verification failed: Elements still visible after 25s.")
+                res_path = Config.LOGS / f"facebook_verify_fail_{int(time.time())}.png"
+                self.page.screenshot(path=str(res_path))
+                return False
         except Exception as e:
             self.logger.error(f"Failed to post to Facebook: {e}")
-            # Take a debug screenshot if it fails
             try:
-                debug_path = Config.LOGS / "facebook_error_last.png"
+                debug_path = Config.LOGS / f"facebook_exception_{int(time.time())}.png"
                 self.page.screenshot(path=str(debug_path))
-                self.logger.info(f"Debug screenshot saved to {debug_path}")
             except:
                 pass
             return False
@@ -228,16 +302,38 @@ status: "pending"
             try:
                 content = md_file.read_text('utf-8')
                 lines = content.split('\n')
-                
-                body_start = 0
+
+                # Extract post details from frontmatter
+                frontmatter_start = -1
+                frontmatter_end = -1
+
                 for i, line in enumerate(lines):
-                    if line == "---" and i > 0:
-                        body_start = i + 1
-                        break
-                        
-                body = "\n".join(lines[body_start:]).strip()
-                if not body and "Content:" in content:
-                    body = content.split("Content:")[1].strip()
+                    if line.strip() == '---':
+                        if frontmatter_start == -1:
+                            frontmatter_start = i
+                        elif frontmatter_end == -1:
+                            frontmatter_end = i
+                            break
+
+                # Extract the actual post content (after frontmatter and content section header)
+                body = ""
+                if frontmatter_end != -1:
+                    # Look for the "## Content" section
+                    content_start = -1
+                    content_lines = lines[frontmatter_end+1:]
+                    for i, line in enumerate(content_lines):
+                        if line.strip() == "## Content":
+                            content_start = i + 1
+                            break
+
+                    if content_start != -1:
+                        # Extract everything after "## Content" until the next header
+                        for line in content_lines[content_start:]:
+                            if line.strip().startswith("## "):
+                                break
+                            body += line + "\n"
+
+                body = body.strip()
 
                 if not body:
                     self.logger.warning(f"Skipping {md_file.name}: Could not parse body.")
@@ -245,26 +341,29 @@ status: "pending"
                 
                 if self.state.get('dry_run', Config.DRY_RUN):
                     self.logger.info(f"[DRY RUN] Would post to Facebook: {body[:30]}...")
+                    # For dry run, still move to Done since it's just simulation
+                    success = True
                 else:
                     self.logger.info(f"Posting approved content to Facebook natively")
                     success = self.create_post(body)
-                    if not success:
-                        continue
-                            
-                done_dir = Config.VAULT_PATH / "Done" / "Facebook"
-                done_dir.mkdir(parents=True, exist_ok=True)
-                
-                # Robust move with timestamp
-                timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-                target_name = f"{md_file.stem}_{timestamp}{md_file.suffix}"
-                target_path = done_dir / target_name
-                
-                try:
-                    md_file.rename(target_path)
-                except FileExistsError:
-                    md_file.replace(target_path)
-                    
-                self.logger.info(f"Processed and moved {md_file.name} to Done/Facebook")
+
+                if success:
+                    done_dir = Config.VAULT_PATH / "Done" / "Facebook"
+                    done_dir.mkdir(parents=True, exist_ok=True)
+
+                    # Robust move with timestamp
+                    timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+                    target_name = f"{md_file.stem}_{timestamp}{md_file.suffix}"
+                    target_path = done_dir / target_name
+
+                    try:
+                        md_file.rename(target_path)
+                    except FileExistsError:
+                        md_file.replace(target_path)
+
+                    self.logger.info(f"POST SUCCESSFUL: Published content from {md_file.name} to Facebook and moved to Done/Facebook")
+                else:
+                    self.logger.error(f"POST FAILED: Could not publish {md_file.name} to Facebook. File kept in Approved/Facebook for retry.")
             except Exception as e:
                 self.logger.error(f"Failed to process approved Facebook {md_file.name}: {e}")
 
@@ -275,14 +374,10 @@ status: "pending"
     def stop(self):
         if self.browser:
             try:
-                # ONLY save state if we actually reached an authenticated state
-                if getattr(self, 'is_authenticated', False):
-                    self.session_path.mkdir(parents=True, exist_ok=True)
-                    self.page.context.storage_state(path=str(self.session_path / "storage_state.json"))
-                    self.logger.info("Saved authenticated Facebook session.")
                 self.browser.close()
-            except:
-                pass
+                self.logger.info("Facebook browser closed (persistent session saved by Playwright).")
+            except Exception as e:
+                self.logger.error(f"Error closing Facebook browser: {e}")
         if self.playwright:
             try:
                 self.playwright.stop()

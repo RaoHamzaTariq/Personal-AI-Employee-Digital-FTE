@@ -32,21 +32,38 @@ class GmailWatcher(BaseWatcher):
         self.service = self._authenticate()
 
     def _authenticate(self):
-        """Standard OAuth2 authentication."""
+        """Standard OAuth2 authentication with improved error handling."""
         creds = None
         if self.token_path.exists():
             with open(self.token_path, 'rb') as token:
                 creds = pickle.load(token)
 
         if not creds or not creds.valid:
-            if creds and creds.expired and creds.refresh_token:
-                creds.refresh(Request())
-            else:
+            if creds and creds.expired:
+                try:
+                    # Try to refresh the token
+                    if creds.refresh_token:
+                        creds.refresh(Request())
+                    else:
+                        # If no refresh token, credentials are completely invalid
+                        creds = None
+                except Exception as e:
+                    self.logger.warning(f"Could not refresh credentials: {e}")
+                    # Credentials are invalid, set to None to force re-authentication
+                    creds = None
+
+            # If creds is still not valid (either was None or refresh failed), get new credentials
+            if not creds or not creds.valid:
+                if not self.credentials_path.exists():
+                    self.logger.error(f"Credentials file not found: {self.credentials_path}")
+                    raise FileNotFoundError(f"Gmail credentials file not found: {self.credentials_path}")
+
                 flow = InstalledAppFlow.from_client_secrets_file(
                     str(self.credentials_path), self.scopes
                 )
                 creds = flow.run_local_server(port=0)
-            
+
+            # Save the credentials for the next run
             with open(self.token_path, 'wb') as token:
                 pickle.dump(creds, token)
 
@@ -88,29 +105,91 @@ class GmailWatcher(BaseWatcher):
         """Send emails that the human has moved to Approved/Email/"""
         approved_dir = Config.VAULT_PATH / "Approved" / "Email"
         if not approved_dir.exists(): return
-        
+
         for md_file in approved_dir.glob("*.md"):
             if md_file.name.lower() == "readme.md": continue
             try:
                 content = md_file.read_text('utf-8')
-                # A simple parser for the draft format
-                lines = content.split('\n')
+
+                # First, try to parse with frontmatter (for files created by Gmail responder skill)
                 to_email = ""
                 subject = ""
-                body_start = 0
-                
+                body = ""
+
+                # Look for YAML frontmatter
+                lines = content.split('\n')
+                frontmatter_start = -1
+                frontmatter_end = -1
+
                 for i, line in enumerate(lines):
-                    if line.startswith("To:") or line.startswith("**To:**"):
-                        to_email = line.replace("To:", "").replace("**To:**", "").strip()
-                    elif line.startswith("Subject:") or line.startswith("**Subject:**"):
-                        subject = line.replace("Subject:", "").replace("**Subject:**", "").strip()
-                    elif line == "---" and subject and to_email:
-                        body_start = i + 1
-                        break
-                        
-                body = "\n".join(lines[body_start:]).strip()
-                if not body and "Body:" in content:
-                    body = content.split("Body:")[1].strip()
+                    if line.strip() == '---':
+                        if frontmatter_start == -1:
+                            frontmatter_start = i
+                        elif frontmatter_end == -1:
+                            frontmatter_end = i
+                            break
+
+                # If frontmatter exists, parse it
+                if frontmatter_start != -1 and frontmatter_end != -1:
+                    frontmatter_lines = lines[frontmatter_start+1:frontmatter_end]
+                    for line in frontmatter_lines:
+                        if ':' in line and line.strip():
+                            key, value = line.split(':', 1)
+                            key = key.strip().lower()
+                            value = value.strip().strip('"').strip("'")
+                            if key == 'to':
+                                to_email = value
+                            elif key == 'subject':
+                                subject = value
+
+                # If frontmatter parsing didn't find to_email or subject, try the old format
+                if not to_email or not subject:
+                    # Reset and try old format parsing
+                    to_email = ""
+                    subject = ""
+                    body_start = 0
+
+                    for i, line in enumerate(lines):
+                        if line.startswith("To:") or line.startswith("**To:**"):
+                            to_email = line.replace("To:", "").replace("**To:**", "").strip()
+                        elif line.startswith("Subject:") or line.startswith("**Subject:**"):
+                            subject = line.replace("Subject:", "").replace("**Subject:**", "").strip()
+                        elif line == "---" and subject and to_email:
+                            body_start = i + 1
+                            break
+
+                # Extract body - if frontmatter was used, extract body after frontmatter
+                if frontmatter_start != -1 and frontmatter_end != -1:
+                    # Look for content after frontmatter and any headers
+                    body_found = False
+                    body_lines = []
+                    in_content_section = False
+
+                    for line in lines[frontmatter_end+1:]:
+                        # Skip common headers from the Gmail responder format
+                        if line.strip().startswith("# Email Response Approval"):
+                            continue
+                        elif line.strip().startswith("## To") or line.strip().startswith("## Subject"):
+                            continue
+                        elif line.strip().startswith("## Original Email Reference"):
+                            break  # Stop at references section
+                        elif line.strip().startswith("## Content"):
+                            in_content_section = True
+                            continue
+                        elif line.strip().startswith("## ") and in_content_section:
+                            # If we're in content and hit another header, stop
+                            break
+                        elif in_content_section or not line.strip().startswith("## "):
+                            if line.strip() and not line.strip().startswith("---"):
+                                body_lines.append(line)
+
+                    body = "\n".join(body_lines).strip()
+
+                # If body is still empty, try old method
+                if not body:
+                    body = "\n".join(lines[body_start:]).strip()
+                    if not body and "Body:" in content:
+                        body = content.split("Body:")[1].strip()
 
                 if not to_email or not body:
                     self.logger.warning(f"Skipping {md_file.name}: Could not parse 'To:' or email body.")

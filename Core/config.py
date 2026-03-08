@@ -57,6 +57,7 @@ class Config:
     CHECK_INTERVAL_WHATSAPP = int(os.getenv("CHECK_INTERVAL_WHATSAPP", "60"))
     CHECK_INTERVAL_LINKEDIN = int(os.getenv("CHECK_INTERVAL_LINKEDIN", "120"))
     CHECK_INTERVAL_FILE = int(os.getenv("CHECK_INTERVAL_FILE", "10"))
+    CHECK_INTERVAL_FINANCE = int(os.getenv("CHECK_INTERVAL_FINANCE", "180"))
 
     # ── MCP Settings ──────────────────────────────────────────────── #
     MCP_EMAIL_HOST = os.getenv("MCP_EMAIL_HOST", "localhost")
@@ -68,28 +69,42 @@ class Config:
     def ensure_vault_structure(cls):
         """Verify and create the required vault directories."""
         dirs = [
-            cls.INBOX, 
-            cls.NEEDS_ACTION, 
+            cls.INBOX,
+            cls.NEEDS_ACTION,
             cls.NEEDS_ACTION / "Personal",
             cls.NEEDS_ACTION / "Business",
             cls.NEEDS_ACTION / "General",
             cls.NEEDS_ACTION / "Strategic",
-            cls.PLANS, 
-            cls.DONE, 
-            cls.LOGS, 
+            cls.NEEDS_ACTION / "Finance",
+            cls.PLANS,
+            cls.DONE,
+            cls.LOGS,
             cls.CONFIG,
             cls.PLAYBOOKS,
             cls.PENDING,
             cls.PENDING / "Email",
             cls.PENDING / "LinkedIn",
             cls.PENDING / "WhatsApp",
+            cls.PENDING / "Facebook",
+            cls.PENDING / "X",
+            cls.PENDING / "Invoice",
+            cls.PENDING / "Finance",
             cls.APPROVED,
+            cls.APPROVED / "Email",
+            cls.APPROVED / "LinkedIn",
+            cls.APPROVED / "WhatsApp",
+            cls.APPROVED / "Facebook",
+            cls.APPROVED / "X",
+            cls.APPROVED / "Invoice",
+            cls.APPROVED / "Finance",
             cls.BRIEFINGS,
             cls.ACCOUNTING,
+            cls.ACCOUNTING / "Invoices",
             cls.ODOO_SYNC,
             cls.IN_PROGRESS,
             cls.IN_PROGRESS / "Local",
-            cls.IN_PROGRESS / "Cloud"
+            cls.IN_PROGRESS / "Cloud",
+            cls.IN_PROGRESS / "Ralph"
         ]
         for d in dirs:
             d.mkdir(parents=True, exist_ok=True)

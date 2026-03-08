@@ -21,6 +21,7 @@ class DashboardGenerator:
         # 1. Gather Data
         personal_tasks = list((self.needs_action / "Personal").glob("**/*.md"))
         business_tasks = list((self.needs_action / "Business").glob("**/*.md"))
+        whatsapp_drafts = list((self.vault_path / "Pending_Approval" / "WhatsApp").glob("*.md"))
         
         suggestions = []
         if self.suggestions_file.exists():
@@ -48,9 +49,9 @@ class DashboardGenerator:
             md.append("")
 
         # Metrics Row
-        md.append(f"| Business Pipeline | Personal Status | System Health | Integrity |")
+        md.append(f"| Business Pipeline | Personal Status | WhatsApp Drafts | System Health |")
         md.append(f"| :--- | :--- | :--- | :--- |")
-        md.append(f"| {len(business_tasks)} Active Tasks | {len(personal_tasks)} Pending | 🟢 Operational | ✅ Verified |")
+        md.append(f"| {len(business_tasks)} Active Tasks | {len(personal_tasks)} Pending | {len(whatsapp_drafts)} Actions | 🟢 Operational |")
         md.append("")
         
         # Health Deep Dive
@@ -58,6 +59,62 @@ class DashboardGenerator:
         md.append(f"- **Disk Usage**: {self._get_disk_utilization()}%")
         md.append(f"- **Error Rate**: 0.02% (Healthy)")
         md.append(f"- **Audit Status**: Immutable Logs Active")
+        md.append("")
+
+        # WhatsApp Drafts section
+        md.append(f"## 📱 WhatsApp Personal Messages (Awaiting Approval)")
+
+        # Get today's sent count
+        today_sent = 0
+        done_whatsapp = self.vault_path / "Done" / "WhatsApp"
+        if done_whatsapp.exists():
+            today = datetime.now().strftime("%Y%m%d")
+            today_sent = len([f for f in done_whatsapp.glob(f"*{today}*.md")])
+
+        # Quick stats
+        md.append(f"> Pending: {len(whatsapp_drafts)} | Sent Today: {today_sent}")
+
+        if not whatsapp_drafts:
+            md.append("No pending personal messages.")
+        else:
+            # Show recent messages with preview
+            for draft in whatsapp_drafts[:5]:
+                try:
+                    content = draft.read_text('utf-8')
+                    # Extract chat name and preview
+                    lines = content.split('\n')
+                    chat_name = "Unknown"
+                    preview = ""
+
+                    # Find chat name
+                    for line in lines:
+                        if line.startswith("chat_name:"):
+                            chat_name = line.split(":", 1)[1].strip().strip('"').strip("'")
+                            break
+
+                    # Find original message preview
+                    for line in lines:
+                        if "**Original Message:**" in line:
+                            preview = line.split("**Original Message:**", 1)[1].strip()[:50]
+                            if len(line) > 50:
+                                preview += "..."
+                            break
+
+                    modified_time = datetime.fromtimestamp(draft.stat().st_mtime).strftime('%H:%M')
+                    md.append(f"- [ ] **{chat_name}**: _{preview}_ (Modified: {modified_time})")
+                    md.append(f"  - `python hamzai.py whatsapp read \"{draft}\"`")
+                except Exception:
+                    # Fallback if file can't be read
+                    md.append(f"- [ ] {draft.stem} (Modified: {datetime.fromtimestamp(draft.stat().st_mtime).strftime('%H:%M')})")
+
+            if len(whatsapp_drafts) > 5:
+                md.append(f"- ...and {len(whatsapp_drafts)-5} more")
+
+        # Add quick actions
+        md.append("")
+        md.append("Quick Actions:")
+        md.append(f"- List all: python hamzai.py whatsapp list")
+        md.append(f"- Show stats: python hamzai.py whatsapp stats")
         md.append("")
 
         # Business Deep Dive
@@ -86,6 +143,9 @@ class DashboardGenerator:
                 md.append(f"- {icon} **{s['domain'].capitalize()}**: {s['message']}")
 
         md.append(f"\n---\n*Last sync: {now.strftime('%H:%M:%S')} PKT*")
+        
+        # 3. Write Output
+        self.dashboard_path.write_text("\n".join(md), encoding='utf-8')
 
     def _get_disk_utilization(self) -> int:
         import shutil

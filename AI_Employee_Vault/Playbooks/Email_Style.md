@@ -10,12 +10,12 @@ This playbook guides HamzAI when drafting emails on your behalf.
 ## ✒️ Signature Pattern
 Best regards,
 
-[Your Name]
+Rao Hamza Tariq
 *Sent via HamzAI - Your Digital FTE*
 
 ## 🚦 Action Rules
 - **Urgent**: If the email is marked as URGENT, keep the reply under 3 sentences and focus solely on the next action.
-- **Meeting Requests**: Always check if a time was suggested and state "I will check [Your Name]'s availability and confirm."
+- **Meeting Requests**: Always check if a time was suggested and state "I will check Rao Hamza Tariq's availability and confirm."
 
 ## 📎 Content Handling
 - If an attachment is mentioned, include a placeholder `[ATTACHMENT_PLACEHOLDER]` in the draft for you to fill.

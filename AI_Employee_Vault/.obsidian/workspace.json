@@ -4,17 +4,21 @@
     "type": "split",
     "children": [
       {
-        "id": "20cff8318887caea",
+        "id": "886495c49f65ba5d",
         "type": "tabs",
         "children": [
           {
-            "id": "664ffb040510c4df",
+            "id": "621021463fa7c1e5",
             "type": "leaf",
             "state": {
-              "type": "empty",
-              "state": {},
+              "type": "markdown",
+              "state": {
+                "file": "Dashboard.md",
+                "mode": "source",
+                "source": false
+              },
               "icon": "lucide-file",
-              "title": "New tab"
+              "title": "Dashboard"
             }
           }
         ]
@@ -178,35 +182,47 @@
       "bases:Create new base": false
     }
   },
-  "active": "664ffb040510c4df",
+  "active": "98451353387cfe67",
   "lastOpenFiles": [
-    "Needs_Action/General/GMAIL_20260228_161156_Agentic memory video new APIs.md",
-    "Dashboard.md",
-    "Plans/PLAN_20260222_162001_README.md",
-    "Plans/PLAN_20260222_162001_GMAIL_20260220_160753_GMAIL_19c7ab.md",
-    "Plans/PLAN_20260222_162001_GMAIL_20260208_123240_GMAIL_19c3c2.md",
-    "Plans/PLAN_20260222_162001_GMAIL_20260207_114352_GMAIL_19c36d.md",
-    "Plans/PLAN_20260222_162000_GMAIL_20260204_100854_GMAIL_19c270.md",
-    "Plans/PLAN_20260222_162000_GMAIL_20260202_223020_GMAIL_19c1f6.md",
-    "Plans/PLAN_20260222_162000_GMAIL_20260129_154403_GMAIL_19c095.md",
-    "Plans/PLAN_20260222_162000_GMAIL_20260128_121649_GMAIL_19c037.md",
-    "Plans/PLAN_20260222_162000_README.md",
-    "Plans/PLAN_20260222_162000_GMAIL_20260127_215236_GMAIL_19c005.md",
-    "Plans/PLAN_20260222_161900_README.md",
-    "Plans/PLAN_20260222_161900_GMAIL_20260220_160753_GMAIL_19c7ab.md",
-    "Plans/PLAN_20260222_161900_GMAIL_20260208_123240_GMAIL_19c3c2.md",
-    "Plans/PLAN_20260222_161900_GMAIL_20260207_114352_GMAIL_19c36d.md",
-    "Plans/PLAN_20260222_161900_GMAIL_20260204_100854_GMAIL_19c270.md",
-    "Plans/PLAN_20260222_161859_GMAIL_20260202_223020_GMAIL_19c1f6.md",
-    "Plans/PLAN_20260222_161859_GMAIL_20260129_154403_GMAIL_19c095.md",
-    "Plans/PLAN_20260222_161859_GMAIL_20260128_121649_GMAIL_19c037.md",
-    "Plans/PLAN_20260222_161859_README.md",
-    "Plans/PLAN_20260222_161859_GMAIL_20260127_215236_GMAIL_19c005.md",
-    "Plans/PLAN_20260222_161759_README.md",
-    "Plans/PLAN_20260222_161759_GMAIL_20260220_160753_GMAIL_19c7ab.md",
-    "Plans/PLAN_20260222_161759_GMAIL_20260208_123240_GMAIL_19c3c2.md",
-    "Plans/PLAN_20260222_161759_GMAIL_20260207_114352_GMAIL_19c36d.md",
-    "Config/linkedin_session/storage_state.json",
-    "Untitled.base"
+    "Config/facebook_session/Default/Network/c8925a79-93b1-4c75-b762-a9b5cda3448d.tmp",
+    "Config/facebook_session/Default/Network/d4abb406-07e2-4858-97d4-dfd51d076aeb.tmp",
+    "Config/facebook_session/Default/17c9e7b9-fcfd-4345-ad34-9fb3bbc16a66.tmp",
+    "Config/facebook_session/Default/Network/9418e056-3101-4dd4-aa04-238e9e87cd3b.tmp",
+    "Config/facebook_session/Default/Network/80e12de9-bced-4e80-a3c9-46a66507e343.tmp",
+    "Config/facebook_session/Default/07af4565-5f78-4528-b099-39ede0f57737.tmp",
+    "Config/facebook_session/Default/Network/a97975f2-da55-4342-bada-6f9f4c7143aa.tmp",
+    "Config/facebook_session/Default/4be06849-e9b6-462e-b5d3-197107defd2b.tmp",
+    "Config/facebook_session/Default/Network/753da25a-496c-4c70-a860-a50e87dc960a.tmp",
+    "Config/facebook_session/Default/Network/90199ec9-be01-42f6-83bd-a8a85cbc63bf.tmp",
+    "Config/facebook_session/Default/27146ca2-94f9-422f-96b9-4ea8d7936be9.tmp",
+    "Done/LinkedIn/LINKEDIN_POST_2026-03-02_171000_20260302_163514.md",
+    "Approved/LinkedIn/LINKEDIN_POST_2026-03-02_171000.md",
+    "Pending_Approval/LinkedIn/LINKEDIN_POST_2026-03-02_171000.md",
+    "Done/Facebook/FACEBOOK_POST_2026-03-02_154500_20260302_152500_20260302_162703.md",
+    "Logs/facebook_verify_fail_1772450732.png",
+    "Logs/facebook_verify_fail_1772450644.png",
+    "Approved/Facebook/FACEBOOK_POST_2026-03-02_154500_20260302_152500.md",
+    "Done/X/X_POST_2026-03-02_165500_20260302_162209.md",
+    "Approved/X/X_POST_2026-03-02_165500.md",
+    "Pending_Approval/X/X_POST_2026-03-02_165500.md",
+    "Approved/X/X_POST_2026-03-02_164500_20260302_161854.md",
+    "Done/X/X_POST_2026-03-02_164500_20260302_161854.md",
+    "Approved/X/X_POST_2026-03-02_164500.md",
+    "Done/X/X_POST_2026-03-02_155000_20260302_153005_20260302_155359_20260302_161149.md",
+    "Approved/X/X_POST_2026-03-02_155000_20260302_153005_20260302_155359.md",
+    "Done/X/X_POST_2026-03-02_155000_20260302_153005_20260302_155359.md",
+    "Needs_Action/FINANCE_finance_activity_1772448553_20260302_154913_task.md",
+    "Logs/facebook_auth_failure.png",
+    "Approved/X/X_POST_2026-03-02_155000_20260302_153005.md",
+    "Approved/X/X_POST_2026-03-02_155000.md",
+    "Done/X/X_POST_2026-03-02_155000.md",
+    "Pending_Approval/Facebook/FACEBOOK_POST_2026-03-02_154500_20260302_152500.md",
+    "Done/Facebook/FACEBOOK_POST_2026-03-02_154500_20260302_152500.md",
+    "Pending_Approval/X/X_POST_2026-03-02_155000.md",
+    "Approved/Facebook/FACEBOOK_POST_2026-03-02_154500.md",
+    "Pending_Approval/Facebook/FACEBOOK_POST_2026-03-02_153420_20260302_151800.md",
+    "Pending_Approval/X/X_POST_2026-03-02_153210_20260302_152000.md",
+    "Done/X/X_POST_2026-03-02_153210_20260302_152000.md",
+    "Logs/whatsapp_timeout_1772437220.png"
   ]
 }

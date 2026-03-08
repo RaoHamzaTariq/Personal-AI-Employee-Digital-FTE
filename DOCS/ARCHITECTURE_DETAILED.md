@@ -184,7 +184,9 @@ Model Context Protocol servers that provide tool capabilities.
 
 #### Available Servers:
 - **Email Server**: Send, draft, label emails
-- **Social Server**: Post content, respond to comments
+- **Facebook Server**: Post content, respond to comments on Facebook
+- **LinkedIn Server**: Post content, respond to comments on LinkedIn
+- **X Server**: Post content, respond to comments on X (Twitter)
 - **Odoo Server**: Create invoices, manage customers
 - **Browser Server**: Navigate pages, extract data
 
@@ -372,7 +374,7 @@ class EmergencyStop:
 |-----------|-----|-----|---------|---------|
 | Orchestrator | 1-5% | 50MB | Minimal | 1MB/day |
 | Gmail Watcher | 2-10% | 100MB | 10MB/hour | 5MB/day |
-| Social Watchers | 5-15% | 300MB | 50MB/hour | 10MB/day |
+| Social Media Watchers (FB, LI, X) | 5-15% | 300MB | 50MB/hour | 10MB/day |
 | Odoo Watcher | 1-3% | 50MB | 5MB/hour | 2MB/day |
 
 ### Scaling Considerations

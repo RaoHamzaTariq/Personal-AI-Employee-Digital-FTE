@@ -116,4 +116,6 @@ The `orchestrator.py` manages a `ThreadManager` that maintains the health of all
 | `Core.briefing` | `BriefingManager` | Odoo data aggregation and report synthesis. |
 | `Core.session` | `SessionManager` | Interactive browser login and session dumping. |
 | `Watchers.gmail` | `GmailWatcher` | Google API polling and message ingestion. |
-| `Watchers.social` | `SocialWatcher` | Parent class for all Playwright-based social sentinels. |
+| `Watchers.facebook` | `FacebookWatcher` | Facebook platform-specific sentinel. |
+| `Watchers.linkedin` | `LinkedInWatcher` | LinkedIn platform-specific sentinel. |
+| `Watchers.x` | `XWatcher` | X (Twitter) platform-specific sentinel. |

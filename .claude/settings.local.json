@@ -17,7 +17,9 @@
       "Bash(npx playwright install:*)",
       "Bash(python server.py:*)",
       "Bash(git checkout -b feature/facebook-x-integration)",
-      "Bash(git commit -m \"feat\\(gold-tier\\): migrate to Facebook and X integration\n\n- Replace social_watcher, slack_watcher, calendar_watcher, and banking_sentinel with FacebookWatcher and XWatcher\n- Add Facebook and X MCP servers to configuration\n- Update orchestrator imports and watcher initialization\n- Remove deprecated watcher and MCP server files\n- Add new Facebook and X watchers with MCP server support\")"
+      "Bash(git commit -m \"feat\\(gold-tier\\): migrate to Facebook and X integration\n\n- Replace social_watcher, slack_watcher, calendar_watcher, and banking_sentinel with FacebookWatcher and XWatcher\n- Add Facebook and X MCP servers to configuration\n- Update orchestrator imports and watcher initialization\n- Remove deprecated watcher and MCP server files\n- Add new Facebook and X watchers with MCP server support\")",
+      "Bash(python:*)",
+      "mcp__context7__query-docs"
     ]
   }
 }

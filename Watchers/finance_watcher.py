@@ -1,0 +1,448 @@
+"""
+Finance Watcher for HamzAI
+Monitors banking transactions and financial activities with approval workflows.
+Follows the BaseWatcher pattern with enhanced financial monitoring capabilities.
+"""
+import asyncio
+import json
+import logging
+import time
+from pathlib import Path
+from datetime import datetime
+from typing import Dict, Any, List, Optional
+import sys
+import os
+# Add the project root to the path to allow imports
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
+
+try:
+    from .base_watcher import BaseWatcher  # Relative import when used as module
+except ImportError:
+    from base_watcher import BaseWatcher  # Direct import when run directly
+
+from Core.audit_logger import audit_logger
+from Core.security_manager import security_manager, ActionType
+from Core.config import Config
+import os
+
+
+class FinanceWatcher(BaseWatcher):
+    """Finance Watcher that monitors banking transactions and financial activities."""
+
+    def __init__(self):
+        # Set interval to 300 seconds (5 minutes) for finance monitoring
+        super().__init__("finance", 300)
+        self.finance_dir = Path("AI_Employee_Vault/Finance")
+        self.transactions_dir = self.finance_dir / "Transactions"
+        self.reports_dir = self.finance_dir / "Reports"
+        self.setup_directories()
+
+    def check_for_updates(self) -> List[Dict[str, Any]]:
+        """
+        Check for new financial updates (transactions, reports, etc.)
+        Returns a list of items that need processing.
+        """
+        items = []
+
+        # Check for new transaction files
+        for transaction_file in self.transactions_dir.glob("*.json"):
+            file_id = f"finance_transaction_{transaction_file.stem}"
+            if file_id not in self.state["processed_ids"]:
+                items.append({
+                    "id": file_id,
+                    "subject": f"New Transaction: {transaction_file.name}",
+                    "type": "transaction",
+                    "file_path": str(transaction_file),
+                    "timestamp": datetime.fromtimestamp(transaction_file.stat().st_mtime).isoformat()
+                })
+
+        # Check for new report files
+        for report_file in self.reports_dir.glob("*.json"):
+            file_id = f"finance_report_{report_file.stem}"
+            if file_id not in self.state["processed_ids"]:
+                items.append({
+                    "id": file_id,
+                    "subject": f"New Report: {report_file.name}",
+                    "type": "report",
+                    "file_path": str(report_file),
+                    "timestamp": datetime.fromtimestamp(report_file.stat().st_mtime).isoformat()
+                })
+
+        # Simulate checking external financial sources
+        # In a real implementation, this would connect to banking APIs or monitor CSV files
+        # For demo, we'll simulate finding financial activities periodically
+        current_time = time.time()
+        if current_time - self.state.get("last_external_check", 0) > 900:  # Check every 15 minutes
+            # Simulate detecting new financial activity
+            items.append({
+                "id": f"finance_activity_{int(current_time)}",
+                "subject": "Detected Financial Activity",
+                "type": "activity",
+                "timestamp": datetime.now().isoformat(),
+                "description": "New financial activity detected"
+            })
+            self.state["last_external_check"] = current_time
+
+        return items
+
+    def create_action_file(self, item: Dict[str, Any]) -> Path:
+        """
+        Create an action file for the detected financial item.
+        """
+        # Determine the appropriate folder based on item type
+        if item["type"] == "transaction":
+            target_dir = Config.NEEDS_ACTION
+        else:
+            target_dir = Config.NEEDS_ACTION
+
+        # Create a unique filename
+        timestamp = datetime.now().strftime('%Y%m%d_%H%M%S')
+        filename = f"FINANCE_{item['id']}_{timestamp}_task.md"
+        action_file = target_dir / filename
+
+        # Create the action file content
+        content = f"""---
+id: {item['id']}
+type: finance_{item['type']}
+status: pending_review
+source: finance_watcher
+timestamp: {item.get('timestamp', datetime.now().isoformat())}
+---
+
+# Finance Alert: {item['subject']}
+
+## Details
+- **Item ID:** {item['id']}
+- **Type:** {item['type']}
+- **Detected:** {item.get('timestamp', datetime.now().isoformat())}
+- **Description:** {item.get('description', 'Financial activity detected')}
+
+## Action Required
+Review this financial activity and determine appropriate action.
+
+"""
+        # Add specific details based on item type
+        if item["type"] == "transaction" and "file_path" in item:
+            content += f"""
+### Transaction Details
+The transaction data is available at: `{item['file_path']}`
+
+Please review this transaction and determine if any action is needed.
+"""
+
+        content += """
+---
+
+**Generated by HamzAI Finance Watcher**
+"""
+
+        action_file.write_text(content, encoding='utf-8')
+        self.logger.info(f"Created finance action file: {action_file.name}")
+        return action_file
+
+    def setup_directories(self):
+        """Setup required directories for finance operations."""
+        self.finance_dir.mkdir(parents=True, exist_ok=True)
+        self.transactions_dir.mkdir(parents=True, exist_ok=True)
+        self.reports_dir.mkdir(parents=True, exist_ok=True)
+
+    async def monitor(self):
+        """Monitor financial activities and banking transactions."""
+        self.logger.info("Finance Watcher starting...")
+
+        while not self._stop_event.is_set():
+            try:
+                # Check for new transaction files or banking data
+                await self.check_transactions()
+
+                # Generate financial reports if needed
+                await self.generate_reports()
+
+                # Process any pending financial approvals
+                await self.process_pending_approvals()
+
+            except Exception as e:
+                self.logger.error(f"Error in finance watcher: {str(e)}")
+                audit_logger.log_action(
+                    action_type="finance_error",
+                    actor="finance_watcher",
+                    target="finance_monitoring",
+                    parameters={"error": str(e)},
+                    approval_status="not_applicable",
+                    approved_by="system",
+                    result="failed"
+                )
+
+            await asyncio.sleep(Config.WATCHER_INTERVAL)
+
+    async def check_transactions(self):
+        """Check for new banking transactions."""
+        # Simulate checking for new transaction data
+        # In a real implementation, this would connect to banking APIs or monitor CSV files
+        pass
+
+    async def generate_reports(self):
+        """Generate financial reports and alerts."""
+        # Generate weekly financial summary
+        if datetime.now().weekday() == 0 and datetime.now().hour == 9:  # Monday morning
+            await self.generate_weekly_report()
+
+    async def generate_weekly_report(self):
+        """Generate weekly financial report."""
+        try:
+            # Collect transaction data
+            transactions = self.get_recent_transactions(days=7)
+
+            # Generate summary
+            report_data = {
+                "period": "weekly",
+                "start_date": (datetime.now().date() - 6).isoformat(),
+                "end_date": datetime.now().date().isoformat(),
+                "total_incoming": sum(t.get("amount", 0) for t in transactions if t.get("type") == "credit"),
+                "total_outgoing": sum(t.get("amount", 0) for t in transactions if t.get("type") == "debit"),
+                "net_change": sum(t.get("amount", 0) for t in transactions),
+                "transaction_count": len(transactions),
+                "generated_at": datetime.now().isoformat()
+            }
+
+            # Create report file
+            report_file = self.reports_dir / f"weekly_report_{datetime.now().strftime('%Y%m%d')}.json"
+            with open(report_file, 'w') as f:
+                json.dump(report_data, f, indent=2)
+
+            self.logger.info(f"Weekly financial report generated: {report_file.name}")
+
+            # Log the report generation
+            audit_logger.log_action(
+                action_type="finance_report_generated",
+                actor="finance_watcher",
+                target="weekly_report",
+                parameters={"report_period": "weekly", "transaction_count": report_data["transaction_count"]},
+                approval_status="not_applicable",
+                approved_by="system",
+                result="success"
+            )
+
+        except Exception as e:
+            self.logger.error(f"Error generating weekly report: {str(e)}")
+            audit_logger.log_action(
+                action_type="finance_report_error",
+                actor="finance_watcher",
+                target="weekly_report",
+                parameters={"error": str(e)},
+                approval_status="not_applicable",
+                approved_by="system",
+                result="failed"
+            )
+
+    def get_recent_transactions(self, days: int = 7) -> List[Dict[str, Any]]:
+        """Get recent transaction data."""
+        # In a real implementation, this would read from banking APIs or CSV files
+        # For demo purposes, return mock data
+        return [
+            {
+                "date": (datetime.now().date() - i).isoformat(),
+                "description": f"Transaction {i}",
+                "amount": 100.0 + i*10,
+                "type": "credit" if i % 2 == 0 else "debit",
+                "category": "mock"
+            }
+            for i in range(days)
+        ]
+
+    async def process_pending_approvals(self):
+        """Process any pending financial approval requests."""
+        # Check for any pending financial approvals that need processing
+        pending_dir = Path("AI_Employee_Vault/Pending_Approval/Finance")
+        if pending_dir.exists():
+            for approval_file in pending_dir.glob("*.md"):
+                await self.process_approval_file(approval_file)
+
+    async def process_approval_file(self, approval_file: Path):
+        """Process a financial approval request file."""
+        try:
+            content = approval_file.read_text()
+
+            # Check if file has been approved (moved to Approved folder)
+            approved_path = Path("AI_Employee_Vault/Approved/Finance") / approval_file.name
+            if approved_path.exists():
+                # Process the approved financial action
+                await self.execute_approved_finance_action(approval_file, approved_path)
+                # Move to Done folder
+                done_path = Path("AI_Employee_Vault/Done/Finance") / approval_file.name
+                approved_path.rename(done_path)
+
+                self.logger.info(f"Financial action approved and executed: {approval_file.name}")
+
+            elif approval_file.stat().st_mtime < (datetime.now().timestamp() - 86400 * 7):  # 7 days old
+                # Auto-cancel old pending approvals
+                cancelled_path = Path("AI_Employee_Vault/Cancelled/Finance") / approval_file.name
+                cancelled_path.parent.mkdir(parents=True, exist_ok=True)
+                approval_file.rename(cancelled_path)
+
+                self.logger.info(f"Financial approval cancelled due to timeout: {approval_file.name}")
+
+                audit_logger.log_action(
+                    action_type="finance_approval_cancelled",
+                    actor="finance_watcher",
+                    target=str(approval_file),
+                    parameters={"reason": "timeout"},
+                    approval_status="not_applicable",
+                    approved_by="system",
+                    result="cancelled"
+                )
+
+        except Exception as e:
+            self.logger.error(f"Error processing approval file {approval_file}: {str(e)}")
+            audit_logger.log_action(
+                action_type="finance_approval_error",
+                actor="finance_watcher",
+                target=str(approval_file),
+                parameters={"error": str(e)},
+                approval_status="not_applicable",
+                approved_by="system",
+                result="failed"
+            )
+
+    async def execute_approved_finance_action(self, original_file: Path, approved_file: Path):
+        """Execute an approved financial action."""
+        try:
+            content = approved_file.read_text()
+
+            # Extract finance action details from the approved file
+            # In a real implementation, this would execute the actual financial transaction
+            # For demo purposes, we'll just log the action
+
+            self.logger.info(f"Executing approved financial action: {original_file.name}")
+
+            # Log the financial action execution
+            audit_logger.log_action(
+                action_type="finance_action_executed",
+                actor="finance_watcher",
+                target="banking_api",
+                parameters={"action_file": str(original_file.name)},
+                approval_status="approved",
+                approved_by="human",
+                result="success"
+            )
+
+        except Exception as e:
+            self.logger.error(f"Error executing financial action {original_file}: {str(e)}")
+            audit_logger.log_action(
+                action_type="finance_execution_error",
+                actor="finance_watcher",
+                target="banking_api",
+                parameters={"action_file": str(original_file.name), "error": str(e)},
+                approval_status="not_applicable",
+                approved_by="system",
+                result="failed"
+            )
+
+    async def create_finance_approval_request(self, action_type: str, amount: float, description: str, recipient: str):
+        """Create a finance approval request."""
+        try:
+            # Security check
+            violation = security_manager.check_security_violation(
+                ActionType.PAYMENT,
+                {"is_payment": True, "amount": amount}
+            )
+            if violation:
+                self.logger.error(f"Security violation in finance approval request: {violation}")
+                return {"success": False, "error": violation}
+
+            # Check if this requires approval
+            requires_approval = security_manager.requires_human_approval(
+                ActionType.PAYMENT,
+                {
+                    "amount": amount,
+                    "is_new_payee": "new" in recipient.lower(),
+                    "is_recurring": False
+                }
+            )
+
+            if requires_approval:
+                # Create approval request file
+                timestamp = datetime.now().strftime('%Y%m%d_%H%M%S')
+                approval_id = f"FINANCE_{action_type.upper()}_{timestamp}"
+
+                pending_dir = Path("AI_Employee_Vault/Pending_Approval/Finance")
+                pending_dir.mkdir(parents=True, exist_ok=True)
+
+                approval_file = pending_dir / f"{approval_id}.md"
+
+                approval_content = f"""---
+action: finance_{action_type}
+status: pending_approval
+type: {action_type}
+amount: {amount}
+recipient: {recipient}
+created: {datetime.now().isoformat()}
+---
+
+# Finance Approval Request
+
+## Transaction Details
+- **Action Type:** {action_type}
+- **Amount:** ${amount}
+- **Recipient:** {recipient}
+- **Description:** {description}
+
+## Action Required
+Please review this financial transaction before processing.
+
+### To Approve
+Move this file to the **/Approved/Finance** folder.
+
+### To Reject
+Move this file to the **/Rejected/Finance** folder.
+
+---
+
+**Generated by HamzAI Finance System**
+"""
+
+                approval_file.write_text(approval_content)
+
+                # Log the pending approval
+                audit_logger.log_payment(
+                    amount=amount,
+                    recipient=recipient,
+                    approval_status="pending",
+                    approved_by="system",
+                    result="approval_required"
+                )
+
+                self.logger.info(f"Finance approval request created: {approval_file.name}")
+                return {
+                    "success": True,
+                    "message": f"Finance approval request created: {approval_file.name}",
+                    "approval_required": True,
+                    "approval_file": str(approval_file)
+                }
+            else:
+                # Process directly without approval
+                self.logger.info(f"Finance action processed directly: {action_type}")
+                return {
+                    "success": True,
+                    "message": f"Finance action processed directly: {action_type}",
+                    "approval_required": False
+                }
+
+        except Exception as e:
+            error_msg = f"Failed to create finance approval request: {str(e)}"
+            self.logger.error(error_msg)
+            return {"success": False, "error": error_msg}
+
+
+# Module-level function for easy access
+finance_watcher = FinanceWatcher()
+
+
+async def main():
+    """Main entry point for the Finance Watcher."""
+    # Run once like other watchers
+    finance_watcher.run_once()
+
+
+if __name__ == "__main__":
+    asyncio.run(main())

@@ -347,16 +347,38 @@ status: "pending"
             try:
                 content = md_file.read_text('utf-8')
                 lines = content.split('\n')
-                
-                body_start = 0
+
+                # Extract post details from frontmatter
+                frontmatter_start = -1
+                frontmatter_end = -1
+
                 for i, line in enumerate(lines):
-                    if line == "---" and i > 0:
-                        body_start = i + 1
-                        break
-                        
-                body = "\n".join(lines[body_start:]).strip()
-                if "Content:" in body:
-                    body = body.split("Content:")[1].strip()
+                    if line.strip() == '---':
+                        if frontmatter_start == -1:
+                            frontmatter_start = i
+                        elif frontmatter_end == -1:
+                            frontmatter_end = i
+                            break
+
+                # Extract the actual post content (after frontmatter and content section header)
+                body = ""
+                if frontmatter_end != -1:
+                    # Look for the "## Content" section
+                    content_start = -1
+                    content_lines = lines[frontmatter_end+1:]
+                    for i, line in enumerate(content_lines):
+                        if line.strip() == "## Content":
+                            content_start = i + 1
+                            break
+
+                    if content_start != -1:
+                        # Extract everything after "## Content" until the next header
+                        for line in content_lines[content_start:]:
+                            if line.strip().startswith("## "):
+                                break
+                            body += line + "\n"
+
+                body = body.strip()
 
                 if not body:
                     self.logger.warning(f"Skipping {md_file.name}: Could not parse body.")
@@ -364,27 +386,29 @@ status: "pending"
                 
                 if self.state.get('dry_run', Config.DRY_RUN):
                     self.logger.info(f"[DRY RUN] Would post to LinkedIn: {body[:30]}...")
+                    # For dry run, still move to Done since it's just simulation
+                    success = True
                 else:
                     self.logger.info(f"Posting approved content to LinkedIn")
                     success = self.create_post(body)
-                    if not success:
-                        continue
 
-                done_dir = Config.VAULT_PATH / "Done" / "LinkedIn"
-                done_dir.mkdir(parents=True, exist_ok=True)
-                
-                # Robust move: Add timestamp to avoid WinError 183 if file already exists in Done
-                timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-                target_name = f"{md_file.stem}_{timestamp}{md_file.suffix}"
-                target_path = done_dir / target_name
-                
-                try:
-                    md_file.rename(target_path)
-                except FileExistsError:
-                    # In case of collision, replace or use unique ID
-                    md_file.replace(target_path)
-                
-                self.logger.info(f"Processed and moved {md_file.name} to Done/LinkedIn")
+                if success:
+                    done_dir = Config.VAULT_PATH / "Done" / "LinkedIn"
+                    done_dir.mkdir(parents=True, exist_ok=True)
+
+                    # Robust move with timestamp
+                    timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+                    target_name = f"{md_file.stem}_{timestamp}{md_file.suffix}"
+                    target_path = done_dir / target_name
+
+                    try:
+                        md_file.rename(target_path)
+                    except FileExistsError:
+                        md_file.replace(target_path)
+
+                    self.logger.info(f"Processed and moved {md_file.name} to Done/LinkedIn")
+                else:
+                    self.logger.error(f"Failed to post to LinkedIn: {md_file.name}. File kept in Approved/LinkedIn for retry.")
             except Exception as e:
                 self.logger.error(f"Failed to process approved LinkedIn {md_file.name}: {e}")
 

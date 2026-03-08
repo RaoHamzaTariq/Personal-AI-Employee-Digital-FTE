@@ -61,13 +61,23 @@ Logic: Interfaces with the Google API Client.
 | `search_emails` | `query` (str), `max_results` (int) | Snippets of matching emails + Thread IDs. |
 | `draft_gmail_reply` | `thread_id` (str), `body` (str) | Success confirmation message. |
 
-### 4. Social Pulse Servers (Facebook & X)
-Logic: Aggregates mentions and sentiment.
+### 4. Social Media Servers (Facebook, LinkedIn & X)
+Logic: Handles approval workflow for social media posts and engagement.
 
 | Tool Name | Arguments | Output |
 | :--- | :--- | :--- |
-| `generate_social_summary`| `platform` (fb/x), `hours` (int) | Bulleted list of mentions and calculated sentiment score. |
-| `draft_social_reply` | `mention_id` (str), `reply_text` (str) | Path to the metadata file in `Pending_Approval`. |
+| `draft_facebook_post` | `content` (str), `topic` (str, optional) | Success message + Absolute Path to the MD draft in `Pending_Approval/Facebook/`. |
+| `draft_linkedin_post` | `content` (str), `topic` (str, optional) | Success message + Absolute Path to the MD draft in `Pending_Approval/LinkedIn/`. |
+| `draft_x_post` | `content` (str), `topic` (str, optional) | Success message + Absolute Path to the MD draft in `Pending_Approval/X/`. |
+| `approve_facebook_post` | `content` (str) | Marks a Facebook post as approved by creating a file in `Approved/Facebook/`. |
+| `approve_linkedin_post` | `content` (str) | Marks a LinkedIn post as approved by creating a file in `Approved/LinkedIn/`. |
+| `approve_x_post` | `content` (str) | Marks an X post as approved by creating a file in `Approved/X/`. |
+| `reject_facebook_post` | `content` (str) | Marks a Facebook post as rejected by creating a file in `Rejected/Facebook/`. |
+| `reject_linkedin_post` | `content` (str) | Marks a LinkedIn post as rejected by creating a file in `Rejected/LinkedIn/`. |
+| `reject_x_post` | `content` (str) | Marks an X post as rejected by creating a file in `Rejected/X/`. |
+| `check_facebook_post_status` | `content` (str) | Checks if a Facebook post has been approved. |
+| `check_linkedin_post_status` | `content` (str) | Checks if a LinkedIn post has been approved. |
+| `check_x_post_status` | `content` (str) | Checks if an X post has been approved. |
 
 ---
 

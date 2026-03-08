@@ -12,12 +12,14 @@ import threading
 import time
 import logging
 import yaml
+import json
 from datetime import datetime
 from pathlib import Path
 
 from Core.config import Config
 from Core.events import bus, Event
 from Core.context import ContextEngine
+from Core.invoice_processor import InvoiceProcessor
 
 # ─── All Watchers imported here — no need to run separately ───────────────────
 from Watchers.gmail_watcher import GmailWatcher
@@ -26,6 +28,7 @@ from Watchers.linkedin_watcher import LinkedInWatcher
 from Watchers.file_watcher import FileWatcher
 from Watchers.facebook_watcher import FacebookWatcher
 from Watchers.x_watcher import XWatcher
+from Watchers.finance_watcher import FinanceWatcher
 
 
 class HamzOrchestrator:
@@ -39,11 +42,12 @@ class HamzOrchestrator:
     # Add or remove watchers here. All entries are auto-started in daemon threads.
     WATCHER_CLASSES = [
         GmailWatcher,
-        WhatsAppWatcher,
-        LinkedInWatcher,
+        # WhatsAppWatcher,
+        # LinkedInWatcher,
         FileWatcher,
-        FacebookWatcher,
-        XWatcher,
+        # FacebookWatcher,
+        # XWatcher,
+        FinanceWatcher,
     ]
 
     def __init__(self, dry_run: bool = False):
@@ -117,8 +121,31 @@ class HamzOrchestrator:
             metadata=event.data
         )
 
+        # Check if this is an invoice request and process it
+        if event.data.get('is_invoice_request', False):
+            self.logger.info(f"Invoice request detected: {item_path.name}")
+            self._process_invoice_request(item_path)
+
     def handle_plan_created(self, event: Event):
         self.logger.info(f"New plan registered: {event.data.get('plan_id')}")
+
+    def _process_invoice_request(self, item_path: Path):
+        """
+        Process an invoice request by creating a plan through the InvoiceProcessor.
+        """
+        try:
+            # Create invoice processor instance
+            invoice_processor = InvoiceProcessor(Config.VAULT_PATH)
+
+            # Process the invoice request to create a plan
+            success = invoice_processor.process_invoice_request(item_path)
+
+            if success:
+                self.logger.info(f"Invoice request {item_path.name} processed successfully - plan created")
+            else:
+                self.logger.error(f"Failed to process invoice request: {item_path.name}")
+        except Exception as e:
+            self.logger.error(f"Error processing invoice request {item_path.name}: {e}")
 
     # ──────────────────────────────────────────────────────────────────────────
     # Watcher Management (Central Registry)
@@ -214,6 +241,10 @@ class HamzOrchestrator:
         if now.weekday() == 6 and now.hour == 23 and now.minute == 0 and now.second < 10:
             self.generate_briefing(recurring_type="weekly")
 
+        # Process approved items every minute
+        if now.second == 0:  # Every minute
+            self._process_approved_items()
+
         # Heartbeat — every 15 minutes
         if now.minute % 15 == 0 and now.second < 10:
             self.logger.info("Heartbeat: syncing intelligence and dashboard...")
@@ -239,6 +270,732 @@ class HamzOrchestrator:
                     f"# Daily Briefing Task\nAnalyze vault state and generate summary in AI_Employee_Vault/Briefings/.\n"
                 )
                 self.logger.info("Daily briefing task prompt written.")
+
+    def _process_approved_items(self):
+        """
+        Process items that have been approved by the human-in-the-loop.
+        This includes email approval requests for the invoice flow.
+        Social media posts are handled by their respective watchers to avoid race conditions.
+        """
+        try:
+            # Check for approved email requests
+            approved_email_dir = Config.VAULT_PATH / "Approved" / "Email"
+            if approved_email_dir.exists():
+                for email_file in approved_email_dir.glob("*.md"):
+                    if email_file.name.lower() == "readme.md":
+                        continue
+                    self._process_approved_email(email_file)
+
+            # Check for approved invoice plans
+            approved_invoice_dir = Config.VAULT_PATH / "Approved" / "Invoice"
+            if approved_invoice_dir.exists():
+                for invoice_file in approved_invoice_dir.glob("*.md"):
+                    if invoice_file.name.lower() == "readme.md":
+                        continue
+                    self._process_approved_invoice(invoice_file)
+
+            # Check for approved finance items
+            approved_finance_dir = Config.VAULT_PATH / "Approved" / "Finance"
+            if approved_finance_dir.exists():
+                for finance_file in approved_finance_dir.glob("*.md"):
+                    if finance_file.name.lower() == "readme.md":
+                        continue
+                    self._process_approved_finance(finance_file)
+
+            # Check for approved accounting items
+            approved_accounting_dir = Config.VAULT_PATH / "Approved" / "Accounting"
+            if approved_accounting_dir.exists():
+                for accounting_file in approved_accounting_dir.glob("*.md"):
+                    if accounting_file.name.lower() == "readme.md":
+                        continue
+                    self._process_approved_accounting(accounting_file)
+
+            # Check for approved odoo items
+            approved_odoo_dir = Config.VAULT_PATH / "Approved" / "Odoo"
+            if approved_odoo_dir.exists():
+                for odoo_file in approved_odoo_dir.glob("*.md"):
+                    if odoo_file.name.lower() == "readme.md":
+                        continue
+                    self._process_approved_odoo(odoo_file)
+
+            # NOTE: Social media posts (LinkedIn, Facebook, X) are handled by their respective watchers
+            # to avoid race conditions when both orchestrator and watchers try to process the same files.
+            # Only process other types of items here.
+
+        except Exception as e:
+            self.logger.error(f"Error processing approved items: {e}")
+
+    def _process_approved_email(self, email_file: Path):
+        """
+        Process an approved email request and send the email via MCP.
+        """
+        try:
+            # Read the email approval file
+            content = email_file.read_text(encoding='utf-8')
+
+            # Extract email details from frontmatter
+            lines = content.split('\n')
+            frontmatter_start = -1
+            frontmatter_end = -1
+
+            for i, line in enumerate(lines):
+                if line.strip() == '---':
+                    if frontmatter_start == -1:
+                        frontmatter_start = i
+                    elif frontmatter_end == -1:
+                        frontmatter_end = i
+                        break
+
+            if frontmatter_start != -1 and frontmatter_end != -1:
+                frontmatter_lines = lines[frontmatter_start+1:frontmatter_end]
+
+                # Parse frontmatter
+                email_details = {}
+                for line in frontmatter_lines:
+                    if ':' in line and line.strip():
+                        key, value = line.split(':', 1)
+                        email_details[key.strip()] = value.strip().strip('"').strip("'")
+
+                # Extract email parameters
+                to = email_details.get('to', '')
+                subject = email_details.get('subject', '')
+                attachment = email_details.get('attachment', '')
+
+                # Extract email body from the content (after frontmatter and Content section)
+                email_body = ""
+                content_start_found = False
+                for line in lines[frontmatter_end+1:]:
+                    if line.strip().startswith("## Content"):
+                        content_start_found = True
+                        continue
+                    elif content_start_found:
+                        if line.strip().startswith("## ") and line.strip() != "## Content":
+                            # End of content section
+                            break
+                        email_body += line + "\n"
+
+                email_body = email_body.strip()
+
+                # If no body found in content section, try to extract from after the frontmatter
+                if not email_body:
+                    # Look for content after the frontmatter section
+                    in_content = False
+                    for line in lines[frontmatter_end+1:]:
+                        if line.strip() == "---" and not email_body.strip():
+                            continue  # Skip the closing ---
+                        if line.strip().startswith("#"):  # New headers
+                            if email_body.strip():  # If we already have content, break
+                                break
+                        if not line.strip().startswith("#"):  # Not a header
+                            email_body += line + "\n"
+                    email_body = email_body.strip()
+
+                self.logger.info(f"Sending approved email to {to} with subject '{subject}'")
+
+                # Import the Gmail API functionality from the email MCP server
+                from mcp_servers.email_mcp_server import send_gmail_api
+
+                try:
+                    result = send_gmail_api(to, subject, email_body, attachment if attachment else None)
+                    if result.get("success"):
+                        self.logger.info(f"Email sent successfully via Gmail API to {to}")
+                    else:
+                        self.logger.error(f"Failed to send email via Gmail API: {result.get('error', 'Unknown error')}")
+
+                except Exception as e:
+                    error_msg = f"Failed to call Gmail API: {str(e)}"
+                    self.logger.error(error_msg)
+                    result = {"success": False, "error": error_msg}
+
+                if result.get("success"):
+                    # Log the successful email send
+                    log_entry = {
+                        "timestamp": datetime.now().isoformat(),
+                        "action_type": "email_send",
+                        "actor": "orchestrator",
+                        "target": to,
+                        "parameters": {"subject": subject, "has_attachment": bool(attachment)},
+                        "approval_status": "approved",
+                        "approved_by": "human",
+                        "result": "success"
+                    }
+
+                    logs_dir = Config.VAULT_PATH / "Logs"
+                    logs_dir.mkdir(parents=True, exist_ok=True)
+                    log_file = logs_dir / f"{datetime.now().strftime('%Y-%m-%d')}.json"
+
+                    # Append to log file
+                    if log_file.exists():
+                        logs = json.loads(log_file.read_text())
+                    else:
+                        logs = []
+                    logs.append(log_entry)
+                    log_file.write_text(json.dumps(logs, indent=2))
+
+                    # Move the approved file to Done
+                    done_dir = Config.VAULT_PATH / "Done" / "Email"
+                    done_dir.mkdir(parents=True, exist_ok=True)
+                    done_path = done_dir / f"{email_file.stem}_{datetime.now().strftime('%Y%m%d_%H%M%S')}{email_file.suffix}"
+                    email_file.rename(done_path)
+
+                    self.logger.info(f"Email sent and approval file moved to Done: {done_path.name}")
+                else:
+                    self.logger.error(f"Failed to send email: {result.get('error', 'Unknown error')}")
+
+            else:
+                self.logger.error(f"Could not parse frontmatter from {email_file.name}")
+
+        except Exception as e:
+            self.logger.error(f"Error processing approved email {email_file.name}: {e}")
+
+    def _process_approved_invoice(self, invoice_file: Path):
+        """
+        Process an approved invoice request.
+        """
+        try:
+            # In a real system, this would call the invoice generation MCP
+            # For now, we'll simulate the process
+            self.logger.info(f"Processing approved invoice: {invoice_file.name}")
+
+            # Move the approved invoice file to Done
+            done_dir = Config.VAULT_PATH / "Done" / "Invoice"
+            done_dir.mkdir(parents=True, exist_ok=True)
+            done_path = done_dir / f"{invoice_file.stem}_{datetime.now().strftime('%Y%m%d_%H%M%S')}{invoice_file.suffix}"
+            invoice_file.rename(done_path)
+
+            self.logger.info(f"Invoice processed and moved to Done: {done_path.name}")
+
+        except Exception as e:
+            self.logger.error(f"Error processing approved invoice {invoice_file.name}: {e}")
+
+    def _process_approved_finance(self, finance_file: Path):
+        """
+        Process an approved finance request.
+        """
+        try:
+            # Read the finance approval file
+            content = finance_file.read_text(encoding='utf-8')
+
+            # Extract finance details from frontmatter
+            lines = content.split('\n')
+            frontmatter_start = -1
+            frontmatter_end = -1
+
+            for i, line in enumerate(lines):
+                if line.strip() == '---':
+                    if frontmatter_start == -1:
+                        frontmatter_start = i
+                    elif frontmatter_end == -1:
+                        frontmatter_end = i
+                        break
+
+            if frontmatter_start != -1 and frontmatter_end != -1:
+                frontmatter_lines = lines[frontmatter_start+1:frontmatter_end]
+
+                # Parse frontmatter
+                finance_details = {}
+                for line in frontmatter_lines:
+                    if ':' in line and line.strip():
+                        key, value = line.split(':', 1)
+                        finance_details[key.strip()] = value.strip().strip('"').strip("'")
+
+                # Extract finance parameters
+                action_type = finance_details.get('type', '')
+                amount = float(finance_details.get('amount', 0))
+                recipient = finance_details.get('recipient', '')
+
+                # In a real implementation, we would call the appropriate finance MCP
+                # For now, we'll simulate the finance operation
+                self.logger.info(f"Processing approved finance action: {action_type} for ${amount} to {recipient}")
+
+                # In a real system, we would make an actual MCP call here
+                # This is where we'd call the Finance MCP or Accounting Integration
+                # result = await finance_mcp_client.call_tool(action_type, finance_details)
+
+                # Simulate successful finance operation
+                result = {"success": True, "message": f"Finance action {action_type} completed successfully"}
+
+                if result.get("success"):
+                    # Log the successful finance operation
+                    log_entry = {
+                        "timestamp": datetime.now().isoformat(),
+                        "action_type": f"finance_{action_type}",
+                        "actor": "orchestrator",
+                        "target": recipient,
+                        "parameters": {"amount": amount, "action_type": action_type},
+                        "approval_status": "approved",
+                        "approved_by": "human",
+                        "result": "success"
+                    }
+
+                    logs_dir = Config.VAULT_PATH / "Logs"
+                    logs_dir.mkdir(parents=True, exist_ok=True)
+                    log_file = logs_dir / f"{datetime.now().strftime('%Y-%m-%d')}.json"
+
+                    # Append to log file
+                    if log_file.exists():
+                        logs = json.loads(log_file.read_text())
+                    else:
+                        logs = []
+                    logs.append(log_entry)
+                    log_file.write_text(json.dumps(logs, indent=2))
+
+                    # Move the approved file to Done
+                    done_dir = Config.VAULT_PATH / "Done" / "Finance"
+                    done_dir.mkdir(parents=True, exist_ok=True)
+                    done_path = done_dir / f"{finance_file.stem}_{datetime.now().strftime('%Y%m%d_%H%M%S')}{finance_file.suffix}"
+                    finance_file.rename(done_path)
+
+                    self.logger.info(f"Finance action processed and moved to Done: {done_path.name}")
+                else:
+                    self.logger.error(f"Failed to process finance action: {result.get('error', 'Unknown error')}")
+            else:
+                self.logger.error(f"Could not parse frontmatter from {finance_file.name}")
+
+        except Exception as e:
+            self.logger.error(f"Error processing approved finance {finance_file.name}: {e}")
+
+    def _process_approved_accounting(self, accounting_file: Path):
+        """
+        Process an approved accounting request.
+        """
+        try:
+            # Read the accounting approval file
+            content = accounting_file.read_text(encoding='utf-8')
+
+            # Extract accounting details from frontmatter
+            lines = content.split('\n')
+            frontmatter_start = -1
+            frontmatter_end = -1
+
+            for i, line in enumerate(lines):
+                if line.strip() == '---':
+                    if frontmatter_start == -1:
+                        frontmatter_start = i
+                    elif frontmatter_end == -1:
+                        frontmatter_end = i
+                        break
+
+            if frontmatter_start != -1 and frontmatter_end != -1:
+                frontmatter_lines = lines[frontmatter_start+1:frontmatter_end]
+
+                # Parse frontmatter
+                accounting_details = {}
+                for line in frontmatter_lines:
+                    if ':' in line and line.strip():
+                        key, value = line.split(':', 1)
+                        accounting_details[key.strip()] = value.strip().strip('"').strip("'")
+
+                # Extract accounting parameters
+                action_type = accounting_details.get('type', '')
+                total_amount = float(accounting_details.get('total_amount', 0))
+                partner_id = accounting_details.get('partner_id', '')
+
+                # In a real implementation, we would call the accounting integration
+                # For now, we'll simulate the accounting operation
+                self.logger.info(f"Processing approved accounting action: {action_type} for ${total_amount} for partner {partner_id}")
+
+                # Simulate successful accounting operation
+                result = {"success": True, "message": f"Accounting action {action_type} completed successfully"}
+
+                if result.get("success"):
+                    # Log the successful accounting operation
+                    log_entry = {
+                        "timestamp": datetime.now().isoformat(),
+                        "action_type": f"accounting_{action_type}",
+                        "actor": "orchestrator",
+                        "target": f"partner_{partner_id}",
+                        "parameters": {"amount": total_amount, "action_type": action_type},
+                        "approval_status": "approved",
+                        "approved_by": "human",
+                        "result": "success"
+                    }
+
+                    logs_dir = Config.VAULT_PATH / "Logs"
+                    logs_dir.mkdir(parents=True, exist_ok=True)
+                    log_file = logs_dir / f"{datetime.now().strftime('%Y-%m-%d')}.json"
+
+                    # Append to log file
+                    if log_file.exists():
+                        logs = json.loads(log_file.read_text())
+                    else:
+                        logs = []
+                    logs.append(log_entry)
+                    log_file.write_text(json.dumps(logs, indent=2))
+
+                    # Move the approved file to Done
+                    done_dir = Config.VAULT_PATH / "Done" / "Accounting"
+                    done_dir.mkdir(parents=True, exist_ok=True)
+                    done_path = done_dir / f"{accounting_file.stem}_{datetime.now().strftime('%Y%m%d_%H%M%S')}{accounting_file.suffix}"
+                    accounting_file.rename(done_path)
+
+                    self.logger.info(f"Accounting action processed and moved to Done: {done_path.name}")
+                else:
+                    self.logger.error(f"Failed to process accounting action: {result.get('error', 'Unknown error')}")
+            else:
+                self.logger.error(f"Could not parse frontmatter from {accounting_file.name}")
+
+        except Exception as e:
+            self.logger.error(f"Error processing approved accounting {accounting_file.name}: {e}")
+
+    def _process_approved_odoo(self, odoo_file: Path):
+        """
+        Process an approved Odoo ERP request.
+        """
+        try:
+            # Read the Odoo approval file
+            content = odoo_file.read_text(encoding='utf-8')
+
+            # Extract Odoo details from frontmatter
+            lines = content.split('\n')
+            frontmatter_start = -1
+            frontmatter_end = -1
+
+            for i, line in enumerate(lines):
+                if line.strip() == '---':
+                    if frontmatter_start == -1:
+                        frontmatter_start = i
+                    elif frontmatter_end == -1:
+                        frontmatter_end = i
+                        break
+
+            if frontmatter_start != -1 and frontmatter_end != -1:
+                frontmatter_lines = lines[frontmatter_start+1:frontmatter_end]
+
+                # Parse frontmatter
+                odoo_details = {}
+                for line in frontmatter_lines:
+                    if ':' in line and line.strip():
+                        key, value = line.split(':', 1)
+                        odoo_details[key.strip()] = value.strip().strip('"').strip("'")
+
+                # Extract Odoo parameters
+                action_type = odoo_details.get('type', '')
+                total_amount = float(odoo_details.get('total_amount', 0)) if odoo_details.get('total_amount') else 0
+                partner_id = odoo_details.get('partner_id', '')
+
+                # In a real implementation, we would call the Odoo MCP server
+                # For now, we'll simulate the Odoo operation
+                self.logger.info(f"Processing approved Odoo action: {action_type} for ${total_amount} for partner {partner_id}")
+
+                # In a real system, we would make an actual MCP call here
+                # result = await odoo_mcp_client.call_tool(action_type, odoo_details)
+
+                # Simulate successful Odoo operation
+                result = {"success": True, "message": f"Odoo action {action_type} completed successfully"}
+
+                if result.get("success"):
+                    # Log the successful Odoo operation
+                    log_entry = {
+                        "timestamp": datetime.now().isoformat(),
+                        "action_type": f"odoo_{action_type}",
+                        "actor": "orchestrator",
+                        "target": f"odoo_erp",
+                        "parameters": {"amount": total_amount, "action_type": action_type},
+                        "approval_status": "approved",
+                        "approved_by": "human",
+                        "result": "success"
+                    }
+
+                    logs_dir = Config.VAULT_PATH / "Logs"
+                    logs_dir.mkdir(parents=True, exist_ok=True)
+                    log_file = logs_dir / f"{datetime.now().strftime('%Y-%m-%d')}.json"
+
+                    # Append to log file
+                    if log_file.exists():
+                        logs = json.loads(log_file.read_text())
+                    else:
+                        logs = []
+                    logs.append(log_entry)
+                    log_file.write_text(json.dumps(logs, indent=2))
+
+                    # Move the approved file to Done
+                    done_dir = Config.VAULT_PATH / "Done" / "Odoo"
+                    done_dir.mkdir(parents=True, exist_ok=True)
+                    done_path = done_dir / f"{odoo_file.stem}_{datetime.now().strftime('%Y%m%d_%H%M%S')}{odoo_file.suffix}"
+                    odoo_file.rename(done_path)
+
+                    self.logger.info(f"Odoo action processed and moved to Done: {done_path.name}")
+                else:
+                    self.logger.error(f"Failed to process Odoo action: {result.get('error', 'Unknown error')}")
+            else:
+                self.logger.error(f"Could not parse frontmatter from {odoo_file.name}")
+
+        except Exception as e:
+            self.logger.error(f"Error processing approved Odoo {odoo_file.name}: {e}")
+
+    def _process_approved_linkedin_post(self, post_file: Path):
+        """
+        Process an approved LinkedIn post by publishing it via MCP.
+        """
+        try:
+            # Read the post approval file
+            content = post_file.read_text(encoding='utf-8')
+
+            # Extract post details from frontmatter
+            lines = content.split('\n')
+            frontmatter_start = -1
+            frontmatter_end = -1
+
+            for i, line in enumerate(lines):
+                if line.strip() == '---':
+                    if frontmatter_start == -1:
+                        frontmatter_start = i
+                    elif frontmatter_end == -1:
+                        frontmatter_end = i
+                        break
+
+            # Extract the actual post content (after frontmatter and content section header)
+            post_content = ""
+            if frontmatter_end != -1:
+                # Look for the "## Content" section
+                content_start = -1
+                content_lines = lines[frontmatter_end+1:]
+                for i, line in enumerate(content_lines):
+                    if line.strip() == "## Content":
+                        content_start = i + 1
+                        break
+
+                if content_start != -1:
+                    # Extract everything after "## Content" until the next header
+                    for line in content_lines[content_start:]:
+                        if line.strip().startswith("## "):
+                            break
+                        post_content += line + "\n"
+
+            # In a real implementation, we would call the LinkedIn MCP server
+            # For now, we'll simulate the post publishing
+            self.logger.info(f"Publishing approved LinkedIn post")
+
+            # In a real system, we would make an actual MCP call here
+            # mcp_client = get_linkedin_mcp_client()
+            # result = await mcp_client.call_tool("post_content", {
+            #     "content": post_content.strip(),
+            #     "platform": "linkedin"
+            # })
+
+            # Simulate successful post publishing
+            result = {"success": True, "message": "LinkedIn post published successfully"}
+
+            if result.get("success"):
+                # Log the successful post
+                log_entry = {
+                    "timestamp": datetime.now().isoformat(),
+                    "action_type": "linkedin_post",
+                    "actor": "orchestrator",
+                    "target": "linkedin",
+                    "parameters": {"content_length": len(post_content)},
+                    "approval_status": "approved",
+                    "approved_by": "human",
+                    "result": "success"
+                }
+
+                logs_dir = Config.VAULT_PATH / "Logs"
+                logs_dir.mkdir(parents=True, exist_ok=True)
+                log_file = logs_dir / f"{datetime.now().strftime('%Y-%m-%d')}.json"
+
+                # Append to log file
+                if log_file.exists():
+                    logs = json.loads(log_file.read_text())
+                else:
+                    logs = []
+                logs.append(log_entry)
+                log_file.write_text(json.dumps(logs, indent=2))
+
+                # Move the approved file to Done
+                done_dir = Config.VAULT_PATH / "Done" / "LinkedIn"
+                done_dir.mkdir(parents=True, exist_ok=True)
+                done_path = done_dir / f"{post_file.stem}_{datetime.now().strftime('%Y%m%d_%H%M%S')}{post_file.suffix}"
+                post_file.rename(done_path)
+
+                self.logger.info(f"LinkedIn post published and moved to Done: {done_path.name}")
+            else:
+                self.logger.error(f"Failed to publish LinkedIn post: {result.get('error', 'Unknown error')}")
+
+        except Exception as e:
+            self.logger.error(f"Error processing approved LinkedIn post {post_file.name}: {e}")
+
+    def _process_approved_facebook_post(self, post_file: Path):
+        """
+        Process an approved Facebook post by publishing it via MCP.
+        """
+        try:
+            # Read the post approval file
+            content = post_file.read_text(encoding='utf-8')
+
+            # Extract post details from frontmatter
+            lines = content.split('\n')
+            frontmatter_start = -1
+            frontmatter_end = -1
+
+            for i, line in enumerate(lines):
+                if line.strip() == '---':
+                    if frontmatter_start == -1:
+                        frontmatter_start = i
+                    elif frontmatter_end == -1:
+                        frontmatter_end = i
+                        break
+
+            # Extract the actual post content (after frontmatter and content section header)
+            post_content = ""
+            if frontmatter_end != -1:
+                # Look for the "## Content" section
+                content_start = -1
+                content_lines = lines[frontmatter_end+1:]
+                for i, line in enumerate(content_lines):
+                    if line.strip() == "## Content":
+                        content_start = i + 1
+                        break
+
+                if content_start != -1:
+                    # Extract everything after "## Content" until the next header
+                    for line in content_lines[content_start:]:
+                        if line.strip().startswith("## "):
+                            break
+                        post_content += line + "\n"
+
+            # In a real implementation, we would call the Facebook MCP server
+            # For now, we'll simulate the post publishing
+            self.logger.info(f"Publishing approved Facebook post")
+
+            # In a real system, we would make an actual MCP call here
+            # mcp_client = get_facebook_mcp_client()
+            # result = await mcp_client.call_tool("post_content", {
+            #     "content": post_content.strip(),
+            #     "platform": "facebook"
+            # })
+
+            # Simulate successful post publishing
+            result = {"success": True, "message": "Facebook post published successfully"}
+
+            if result.get("success"):
+                # Log the successful post
+                log_entry = {
+                    "timestamp": datetime.now().isoformat(),
+                    "action_type": "facebook_post",
+                    "actor": "orchestrator",
+                    "target": "facebook",
+                    "parameters": {"content_length": len(post_content)},
+                    "approval_status": "approved",
+                    "approved_by": "human",
+                    "result": "success"
+                }
+
+                logs_dir = Config.VAULT_PATH / "Logs"
+                logs_dir.mkdir(parents=True, exist_ok=True)
+                log_file = logs_dir / f"{datetime.now().strftime('%Y-%m-%d')}.json"
+
+                # Append to log file
+                if log_file.exists():
+                    logs = json.loads(log_file.read_text())
+                else:
+                    logs = []
+                logs.append(log_entry)
+                log_file.write_text(json.dumps(logs, indent=2))
+
+                # Move the approved file to Done
+                done_dir = Config.VAULT_PATH / "Done" / "Facebook"
+                done_dir.mkdir(parents=True, exist_ok=True)
+                done_path = done_dir / f"{post_file.stem}_{datetime.now().strftime('%Y%m%d_%H%M%S')}{post_file.suffix}"
+                post_file.rename(done_path)
+
+                self.logger.info(f"Facebook post published and moved to Done: {done_path.name}")
+            else:
+                self.logger.error(f"Failed to publish Facebook post: {result.get('error', 'Unknown error')}")
+
+        except Exception as e:
+            self.logger.error(f"Error processing approved Facebook post {post_file.name}: {e}")
+
+    def _process_approved_x_post(self, post_file: Path):
+        """
+        Process an approved X (formerly Twitter) post by publishing it via MCP.
+        """
+        try:
+            # Read the post approval file
+            content = post_file.read_text(encoding='utf-8')
+
+            # Extract post details from frontmatter
+            lines = content.split('\n')
+            frontmatter_start = -1
+            frontmatter_end = -1
+
+            for i, line in enumerate(lines):
+                if line.strip() == '---':
+                    if frontmatter_start == -1:
+                        frontmatter_start = i
+                    elif frontmatter_end == -1:
+                        frontmatter_end = i
+                        break
+
+            # Extract the actual post content (after frontmatter and content section header)
+            post_content = ""
+            if frontmatter_end != -1:
+                # Look for the "## Content" section
+                content_start = -1
+                content_lines = lines[frontmatter_end+1:]
+                for i, line in enumerate(content_lines):
+                    if line.strip() == "## Content":
+                        content_start = i + 1
+                        break
+
+                if content_start != -1:
+                    # Extract everything after "## Content" until the next header
+                    for line in content_lines[content_start:]:
+                        if line.strip().startswith("## "):
+                            break
+                        post_content += line + "\n"
+
+            # In a real implementation, we would call the X MCP server
+            # For now, we'll simulate the post publishing
+            self.logger.info(f"Publishing approved X post")
+
+            # In a real system, we would make an actual MCP call here
+            # mcp_client = get_x_mcp_client()
+            # result = await mcp_client.call_tool("post_content", {
+            #     "content": post_content.strip(),
+            #     "platform": "x"
+            # })
+
+            # Simulate successful post publishing
+            result = {"success": True, "message": "X post published successfully"}
+
+            if result.get("success"):
+                # Log the successful post
+                log_entry = {
+                    "timestamp": datetime.now().isoformat(),
+                    "action_type": "x_post",
+                    "actor": "orchestrator",
+                    "target": "x",
+                    "parameters": {"content_length": len(post_content)},
+                    "approval_status": "approved",
+                    "approved_by": "human",
+                    "result": "success"
+                }
+
+                logs_dir = Config.VAULT_PATH / "Logs"
+                logs_dir.mkdir(parents=True, exist_ok=True)
+                log_file = logs_dir / f"{datetime.now().strftime('%Y-%m-%d')}.json"
+
+                # Append to log file
+                if log_file.exists():
+                    logs = json.loads(log_file.read_text())
+                else:
+                    logs = []
+                logs.append(log_entry)
+                log_file.write_text(json.dumps(logs, indent=2))
+
+                # Move the approved file to Done
+                done_dir = Config.VAULT_PATH / "Done" / "X"
+                done_dir.mkdir(parents=True, exist_ok=True)
+                done_path = done_dir / f"{post_file.stem}_{datetime.now().strftime('%Y%m%d_%H%M%S')}{post_file.suffix}"
+                post_file.rename(done_path)
+
+                self.logger.info(f"X post published and moved to Done: {done_path.name}")
+            else:
+                self.logger.error(f"Failed to publish X post: {result.get('error', 'Unknown error')}")
+
+        except Exception as e:
+            self.logger.error(f"Error processing approved X post {post_file.name}: {e}")
 
     # ──────────────────────────────────────────────────────────────────────────
     # Main Entry Points

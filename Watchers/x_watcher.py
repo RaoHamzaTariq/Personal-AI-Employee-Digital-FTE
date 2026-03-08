@@ -29,6 +29,7 @@ class XWatcher(BaseWatcher):
             return True
         try:
             self.playwright = sync_playwright().start()
+            # Revert to standard launch as persistent context interferes with X's login buttons
             self.browser = self.playwright.chromium.launch(headless=False)
             
             state_file = self.session_path / "storage_state.json"
@@ -41,13 +42,12 @@ class XWatcher(BaseWatcher):
                 user_agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/121.0.0.0 Safari/537.36",
                 viewport={'width': 1280, 'height': 720}
             )
-            # CRITICAL: Hide automation fingerprint
+            
+            # Hide automation fingerprint
             context.add_init_script("Object.defineProperty(navigator, 'webdriver', {get: () => undefined})")
             self.page = context.new_page()
             
-            # Start navigation
             self.page.goto('https://x.com/home', wait_until='domcontentloaded', timeout=60000)
-            time.sleep(5) # Let dynamic elements load
             
             # Check for login via multiple indicators
             login_indicators = [
@@ -60,21 +60,28 @@ class XWatcher(BaseWatcher):
             is_logged_in = False
             for selector in login_indicators:
                 try:
-                    if self.page.is_visible(selector, timeout=5000):
+                    if self.page.is_visible(selector, timeout=2000):
                         is_logged_in = True
                         break
                 except:
                     continue
             
+            if not is_logged_in:
+                self.logger.warning("X (Twitter) session not found. Please log in manually now. Waiting 60s...")
+                try:
+                    # Wait for any of the home indicators
+                    self.page.wait_for_selector('div[data-testid="SideNav_NewTweet_Button"], nav[role="navigation"]', timeout=60000)
+                    is_logged_in = True
+                    self.logger.info("Manual login detected for X!")
+                except PlaywrightTimeoutError:
+                    self.logger.error("X manual login timeout after 60s.")
+                    is_logged_in = False
+
             if is_logged_in:
                 self.is_authenticated = True
                 self.logger.info("X (Twitter) session authenticated.")
                 return True
             else:
-                self.logger.warning("X (Twitter) login required or page failed to load.")
-                # Capture for debug
-                debug_path = Config.LOGS / "x_auth_failure.png"
-                self.page.screenshot(path=str(debug_path))
                 self.is_authenticated = False
                 return False
         except Exception as e:
@@ -141,110 +148,110 @@ status: "pending"
         return target_path
 
     def create_post(self, content: str) -> bool:
-        """Create a post on X."""
+        """Create a post on X using resilient keyboard-driven logic."""
         try:
-            self.page.goto('https://x.com/compose/post', wait_until='domcontentloaded', timeout=60000)
-            time.sleep(5)  # Let dynamic elements settle
-            
-            # 1. Seek the text area
-            input_selectors = [
-                "[data-testid='tweetTextarea_0']",
-                "div[role='textbox'][aria-label^='Post text']",
-                "div[contenteditable='true']"
-            ]
-            
-            input_found = False
-            for selector in input_selectors:
-                try:
-                    if self.page.is_visible(selector, timeout=5000):
-                        self.page.focus(selector)
-                        self.page.keyboard.type(content)
-                        input_found = True
-                        break
-                except:
-                    continue
-            
-            if not input_found:
-                raise Exception("Could not find the tweet text area.")
-                
-            self.logger.info("Content successfully injected into X composer.")
-            time.sleep(3) # Let the 'Post' button enable itself
-            
-            # 2. Click the Post button
-            post_selectors = [
-                "[data-testid='tweetButton']",
-                "[data-testid='tweetButtonInline']",
-                "div[aria-label='Post']",
-                "div[role='button']:has-text('Post')",
-                "span:has-text('Post')"
-            ]
-            
-            posted = False
-            self.logger.info("Scanning for active Post button...")
-            
-            # X sometimes needs 2-3 clicks if React is busy
-            for attempt in range(3):
-                for selector in post_selectors:
-                    try:
-                        buttons = self.page.query_selector_all(selector)
-                        for button in buttons:
-                            if button and button.is_visible():
-                                is_disabled = button.get_attribute("aria-disabled") == "true"
-                                if not is_disabled:
-                                    self.logger.info(f"Clicking Post button (Attempt {attempt+1}): {selector}")
-                                    button.click(force=True)
-                                    posted = True
-                                    time.sleep(2) # Wait to see if it closes
-                                    break
-                                else:
-                                    self.logger.debug(f"Post button {selector} is still disabled.")
-                        if posted: break
-                    except:
-                        continue
-                if posted: break
-                time.sleep(2)
-            
-            if not posted:
-                self.logger.info("Standard clicks failed/disabled, attempting keyboard shortcut Ctrl+Enter.")
-                self.page.keyboard.press("Control+Enter")
-                posted = True 
-                
-            # 3. VERIFICATION
-            self.logger.info("Verifying post submission...")
+            self.logger.info("Navigating to X Home for resilient posting...")
+            self.page.goto('https://x.com/home', wait_until='domcontentloaded', timeout=60000)
             time.sleep(5)
             
-            # Final check - composer should be gone or URL changed
-            is_composer_visible = False
+            # 1. Open Composer via Keyboard Shortcut 'n'
+            self.logger.info("Opening composer via shortcut 'n'...")
+            self.page.keyboard.press("n")
+            time.sleep(3)
+            
+            # Ensure the modal is actually there
+            input_found = False
+            for selector in ["[data-testid='tweetTextarea_0']", "div[role='textbox']"]:
+                if self.page.is_visible(selector, timeout=5000):
+                    self.page.focus(selector)
+                    # Clear any residue
+                    self.page.keyboard.press("Control+a")
+                    self.page.keyboard.press("Backspace")
+                    # Type content
+                    self.page.keyboard.type(content)
+                    input_found = True
+                    break
+            
+            if not input_found:
+                # Fallback to direct navigation if shortcut failed
+                self.logger.warning("Shortcut 'n' failed, falling back to direct compose URL.")
+                self.page.goto('https://x.com/compose/post', wait_until='domcontentloaded')
+                time.sleep(5)
+                self.page.keyboard.type(content)
+
+            self.logger.info("Content injected. Waiting for UI state to stabilize...")
+            time.sleep(3)
+            
+            # 2. Submit via Ctrl+Enter
+            self.logger.info("Submitting post via Ctrl+Enter...")
+            self.page.keyboard.press("Control+Enter")
+            
+            # 3. VERIFICATION LOOP
+            self.logger.info("Waiting for X submission to process...")
+            time.sleep(5)
+            
+            # Check for immediate success toast/duplicate error
+            success_verified = False
             try:
-                is_composer_visible = self.page.is_visible("[data-testid='tweetTextarea_0']", timeout=2000)
+                # X's common success selectors
+                toast = self.page.query_selector("[data-testid='toast']")
+                if toast:
+                    text = toast.text_content().lower()
+                    if any(term in text for term in ["sent", "tweeted", "posted"]):
+                        self.logger.info(f"X Post Confirmed via toast: {text}")
+                        success_verified = True
+                    elif "already posted" in text or "duplicate" in text:
+                        self.logger.warning("Post appears to be a duplicate, marking as handled.")
+                        success_verified = True
+                    elif "something went wrong" in text or "couldn't send" in text:
+                        self.logger.error("X Reported an error during posting.")
+                        return False
             except:
                 pass
 
-            if not is_composer_visible or "/compose/post" not in self.page.url:
-                self.logger.info("Composer closed or URL changed. Post presumed successful.")
-                time.sleep(5) # Final buffer for success
+            if not success_verified:
+                # REFRESH CHECK: If it sent, the composer will be gone after refresh.
+                self.logger.info("Performing Refresh-Verification...")
+                self.page.reload(wait_until='domcontentloaded')
+                time.sleep(5)
+                
+                # Check for error indicators in the content
+                error_indicators = ["something went wrong", "couldn't send"]
+                content_text = self.page.content().lower()
+                if any(err in content_text for err in error_indicators):
+                    self.logger.error("X reported an error after refresh.")
+                    return False
+
+                # If we are on Home and no composer is visible, it's a win
+                is_home = "/home" in self.page.url
+                is_composer_active = self.page.is_visible("[data-testid='tweetTextarea_0']", timeout=2000)
+                
+                if is_home and not is_composer_active:
+                    self.logger.info("Verification Success: Composer cleared and home feed visible.")
+                    success_verified = True
+                else:
+                    self.logger.warning("Verification inconclusive. Checking for text residue...")
+                    # If the content we tried to post is still visible in a dialog/modal, it definitely failed
+                    snippet = content[:30].lower()
+                    if self.page.is_visible(f"div[role='dialog']:has-text('{snippet}')", timeout=2000):
+                        self.logger.error("X Post Failure: Text still found in compose dialog.")
+                        success_verified = False
+                    else:
+                        # Success fallback: If we are on Home and the text is NOT in a recovered draft
+                        self.logger.info("No residue found. Concluding post was successful.")
+                        success_verified = True
+
+            if success_verified:
+                self.logger.info("X post submission confirmed.")
                 return True
             else:
-                self.logger.error("Post verification failed: Composer is still visible.")
-                res_path = Config.LOGS / f"x_post_fail_debug_{int(time.time())}.png"
-                self.page.screenshot(path=str(res_path))
-                # Last resort - extreme force
-                try:
-                    self.page.get_by_text("Post", exact=True).first.click(force=True)
-                    time.sleep(5)
-                    if not self.page.is_visible("[data-testid='tweetTextarea_0']", timeout=2000):
-                        return True
-                except:
-                    pass
+                self.logger.error("X post verification failed.")
+                debug_path = Config.LOGS / f"x_final_fail_{int(time.time())}.png"
+                self.page.screenshot(path=str(debug_path))
                 return False
 
         except Exception as e:
-            self.logger.error(f"Failed to post to X: {e}")
-            try:
-                debug_path = Config.LOGS / "x_post_exception.png"
-                self.page.screenshot(path=str(debug_path))
-            except:
-                pass
+            self.logger.error(f"X Post Exception: {e}")
             return False
 
     def process_approved(self):
@@ -259,16 +266,38 @@ status: "pending"
             try:
                 content = md_file.read_text('utf-8')
                 lines = content.split('\n')
-                
-                body_start = 0
+
+                # Extract post details from frontmatter
+                frontmatter_start = -1
+                frontmatter_end = -1
+
                 for i, line in enumerate(lines):
-                    if line == "---" and i > 0:
-                        body_start = i + 1
-                        break
-                        
-                body = "\n".join(lines[body_start:]).strip()
-                if not body and "Content:" in content:
-                    body = content.split("Content:")[1].strip()
+                    if line.strip() == '---':
+                        if frontmatter_start == -1:
+                            frontmatter_start = i
+                        elif frontmatter_end == -1:
+                            frontmatter_end = i
+                            break
+
+                # Extract the actual post content (after frontmatter and content section header)
+                body = ""
+                if frontmatter_end != -1:
+                    # Look for the "## Content" section
+                    content_start = -1
+                    content_lines = lines[frontmatter_end+1:]
+                    for i, line in enumerate(content_lines):
+                        if line.strip() == "## Content":
+                            content_start = i + 1
+                            break
+
+                    if content_start != -1:
+                        # Extract everything after "## Content" until the next header
+                        for line in content_lines[content_start:]:
+                            if line.strip().startswith("## "):
+                                break
+                            body += line + "\n"
+
+                body = body.strip()
 
                 if not body:
                     self.logger.warning(f"Skipping {md_file.name}: Could not parse body.")
@@ -276,26 +305,29 @@ status: "pending"
                 
                 if self.state.get('dry_run', Config.DRY_RUN):
                     self.logger.info(f"[DRY RUN] Would post to X: {body[:30]}...")
+                    # For dry run, still move to Done since it's just simulation
+                    success = True
                 else:
                     self.logger.info(f"Posting approved content to X natively")
                     success = self.create_post(body)
-                    if not success:
-                        continue
-                            
-                done_dir = Config.VAULT_PATH / "Done" / "X"
-                done_dir.mkdir(parents=True, exist_ok=True)
-                
-                # Robust move with timestamp
-                timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-                target_name = f"{md_file.stem}_{timestamp}{md_file.suffix}"
-                target_path = done_dir / target_name
-                
-                try:
-                    md_file.rename(target_path)
-                except FileExistsError:
-                    md_file.replace(target_path)
-                
-                self.logger.info(f"Processed and moved {md_file.name} to Done/X")
+
+                if success:
+                    done_dir = Config.VAULT_PATH / "Done" / "X"
+                    done_dir.mkdir(parents=True, exist_ok=True)
+
+                    # Robust move with timestamp
+                    timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+                    target_name = f"{md_file.stem}_{timestamp}{md_file.suffix}"
+                    target_path = done_dir / target_name
+
+                    try:
+                        md_file.rename(target_path)
+                    except FileExistsError:
+                        md_file.replace(target_path)
+
+                    self.logger.info(f"POST SUCCESSFUL: Published content from {md_file.name} to X and moved to Done/X")
+                else:
+                    self.logger.error(f"POST FAILED: Could not publish {md_file.name} to X. File kept in Approved/X for retry.")
             except Exception as e:
                 self.logger.error(f"Failed to process approved X {md_file.name}: {e}")
 
@@ -306,14 +338,15 @@ status: "pending"
     def stop(self):
         if self.browser:
             try:
-                # ONLY save state if we actually reached an authenticated state
-                if getattr(self, 'is_authenticated', False):
+                # Save state if authenticated
+                if getattr(self, 'is_authenticated', False) and self.page:
                     self.session_path.mkdir(parents=True, exist_ok=True)
                     self.page.context.storage_state(path=str(self.session_path / "storage_state.json"))
                     self.logger.info("Saved authenticated X session.")
                 self.browser.close()
-            except:
-                pass
+                self.logger.info("X browser closed.")
+            except Exception as e:
+                self.logger.error(f"Error closing X browser: {e}")
         if self.playwright:
             try:
                 self.playwright.stop()
